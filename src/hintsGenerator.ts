@@ -39,6 +39,12 @@ function buildContext(
   const height = zoneMap.length;
   const width = zoneMap[0]!.length;
 
+  for (const row of zoneMap) {
+    if (row.length !== width) {
+      throw new RangeError("zoneMap must be rectangular");
+    }
+  }
+
   assertRectangularMap(solutionMap, height, width, "solutionMap");
   assertRectangularMap(obstacleMap, height, width, "obstacleMap");
 
@@ -113,49 +119,70 @@ function shuffleInPlace<T>(items: T[], random: () => number): void {
   }
 }
 
+const DIRECTION_OFFSETS: Record<string, readonly [number, number]> = {
+  [Direction.North]: [-1, 0],
+  [Direction.NorthEast]: [-1, 1],
+  [Direction.East]: [0, 1],
+  [Direction.SouthEast]: [1, 1],
+  [Direction.South]: [1, 0],
+  [Direction.SouthWest]: [1, -1],
+  [Direction.West]: [0, -1],
+  [Direction.NorthWest]: [-1, -1],
+};
+
+function cardinalDirection(dRow: number, dCol: number): Direction | undefined {
+  const vertical =
+    dRow < 0 ? Direction.North : dRow > 0 ? Direction.South : undefined;
+  const horizontal =
+    dCol < 0 ? Direction.West : dCol > 0 ? Direction.East : undefined;
+
+  if (vertical === undefined) return horizontal;
+  if (horizontal === undefined) return vertical;
+
+  if (vertical === Direction.North) {
+    return horizontal === Direction.East
+      ? Direction.NorthEast
+      : Direction.NorthWest;
+  }
+  return horizontal === Direction.East
+    ? Direction.SouthEast
+    : Direction.SouthWest;
+}
+
 function makeDirectionalHint(
   subject: PersonPosition,
   reference: PersonPosition,
 ): Hint | undefined {
-  if (subject.personId === reference.personId) {
+  const dRow = subject.row - reference.row;
+  const dCol = subject.col - reference.col;
+  const direction = cardinalDirection(dRow, dCol);
+
+  if (!direction) {
     return undefined;
   }
 
-  if (subject.col === reference.col) {
-    const distance = Math.abs(subject.row - reference.row);
+  return {
+    id: "",
+    type: HintType.CardinalRelation,
+    difficulty: "hard",
+    payload: {
+      personId: subject.personId,
+      referencePersonId: reference.personId,
+      direction,
+      distance: Math.max(Math.abs(dRow), Math.abs(dCol)),
+    },
+  };
+}
 
-    return {
-      id: "",
-      type: HintType.CardinalRelation,
-      difficulty: "hard",
-      payload: {
-        personId: subject.personId,
-        referencePersonId: reference.personId,
-        direction:
-          subject.row > reference.row ? Direction.South : Direction.North,
-        distance,
-      },
-    };
-  }
-
-  if (subject.row === reference.row) {
-    const distance = Math.abs(subject.col - reference.col);
-
-    return {
-      id: "",
-      type: HintType.CardinalRelation,
-      difficulty: "hard",
-      payload: {
-        personId: subject.personId,
-        referencePersonId: reference.personId,
-        direction:
-          subject.col > reference.col ? Direction.East : Direction.West,
-        distance,
-      },
-    };
-  }
-
-  return undefined;
+function invertDirection(direction: Direction): Direction {
+  if (direction === Direction.North) return Direction.South;
+  if (direction === Direction.South) return Direction.North;
+  if (direction === Direction.East) return Direction.West;
+  if (direction === Direction.West) return Direction.East;
+  if (direction === Direction.NorthEast) return Direction.SouthWest;
+  if (direction === Direction.SouthWest) return Direction.NorthEast;
+  if (direction === Direction.NorthWest) return Direction.SouthEast;
+  return Direction.NorthWest;
 }
 
 function dedupeHintKey(hint: Hint): string {
@@ -173,7 +200,15 @@ function dedupeHintKey(hint: Hint): string {
     return `${hint.type}:${hint.payload.personId}:${dirs}`;
   }
 
-  return `${hint.type}:${hint.payload.personId}:${hint.payload.referencePersonId}:${hint.payload.direction}:${hint.payload.distance}`;
+  const personId = hint.payload.personId;
+  const referencePersonId = hint.payload.referencePersonId;
+  const isOrdered = personId < referencePersonId;
+  const direction = isOrdered
+    ? hint.payload.direction
+    : invertDirection(hint.payload.direction);
+  return `${hint.type}:${isOrdered ? personId : referencePersonId}:${
+    isOrdered ? referencePersonId : personId
+  }:${direction}:${hint.payload.distance}`;
 }
 
 function validateHint(
@@ -189,7 +224,9 @@ function validateHint(
   if (hint.type === HintType.SameZone) {
     const personA = personsById.get(hint.payload.personIds[0]);
     const personB = personsById.get(hint.payload.personIds[1]);
-    if (!personA || !personB) return false;
+    if (!personA || !personB || personA.personId === personB.personId) {
+      return false;
+    }
     return (
       personA.zoneId === personB.zoneId &&
       personA.zoneId === hint.payload.zoneId
@@ -200,62 +237,44 @@ function validateHint(
     const person = personsById.get(hint.payload.personId);
     if (!person) return false;
 
-    const hasDirection = (direction: Direction): boolean => {
-      if (direction === Direction.North) {
-        return hint.payload.obstaclePositions.some(
-          (o) => o.row === person.row - 1 && o.col === person.col,
-        );
-      }
-      if (direction === Direction.South) {
-        return hint.payload.obstaclePositions.some(
-          (o) => o.row === person.row + 1 && o.col === person.col,
-        );
-      }
-      if (direction === Direction.East) {
-        return hint.payload.obstaclePositions.some(
-          (o) => o.row === person.row && o.col === person.col + 1,
-        );
-      }
-      return hint.payload.obstaclePositions.some(
-        (o) => o.row === person.row && o.col === person.col - 1,
-      );
-    };
+    const { directions, obstaclePositions } = hint.payload;
+    if (directions.length === 0) return false;
+    if (new Set(directions).size !== directions.length) return false;
+
+    const expectedPositions: HintCoordinate[] = [];
+    for (const direction of directions) {
+      const offset = DIRECTION_OFFSETS[direction];
+      if (!offset) return false;
+
+      const row = person.row + offset[0];
+      const col = person.col + offset[1];
+      if (context.obstacleMap[row]?.[col] !== 1) return false;
+      expectedPositions.push({ row, col });
+    }
 
     return (
-      hint.payload.directions.length > 0 &&
-      hint.payload.directions.every(hasDirection)
+      expectedPositions.length === obstaclePositions.length &&
+      expectedPositions.every((position) =>
+        obstaclePositions.some(
+          (candidate) =>
+            candidate.row === position.row && candidate.col === position.col,
+        ),
+      )
     );
   }
 
   const subject = personsById.get(hint.payload.personId);
   const reference = personsById.get(hint.payload.referencePersonId);
 
-  if (!subject || !reference) {
+  if (!subject || !reference || subject.personId === reference.personId) {
     return false;
   }
 
-  if (hint.payload.direction === Direction.North) {
-    return (
-      subject.col === reference.col &&
-      reference.row - subject.row === hint.payload.distance
-    );
-  }
-  if (hint.payload.direction === Direction.South) {
-    return (
-      subject.col === reference.col &&
-      subject.row - reference.row === hint.payload.distance
-    );
-  }
-  if (hint.payload.direction === Direction.East) {
-    return (
-      subject.row === reference.row &&
-      subject.col - reference.col === hint.payload.distance
-    );
-  }
-
+  const dRow = subject.row - reference.row;
+  const dCol = subject.col - reference.col;
   return (
-    subject.row === reference.row &&
-    reference.col - subject.col === hint.payload.distance
+    cardinalDirection(dRow, dCol) === hint.payload.direction &&
+    Math.max(Math.abs(dRow), Math.abs(dCol)) === hint.payload.distance
   );
 }
 
@@ -489,7 +508,11 @@ function defaultDirectionLabel(direction: Direction): string {
   if (direction === Direction.North) return "north";
   if (direction === Direction.South) return "south";
   if (direction === Direction.East) return "east";
-  return "west";
+  if (direction === Direction.West) return "west";
+  if (direction === Direction.NorthEast) return "northeast";
+  if (direction === Direction.SouthEast) return "southeast";
+  if (direction === Direction.SouthWest) return "southwest";
+  return "northwest";
 }
 
 /** Renders a hint as English text using optional custom labels or a per-type template. */
@@ -515,7 +538,8 @@ export function formatHint(
   }
 
   if (hint.type === HintType.ZoneCount) {
-    return `${zoneLabel(hint.payload.zoneId)} has ${hint.payload.personCount} people`;
+    const noun = hint.payload.personCount === 1 ? "person" : "people";
+    return `${zoneLabel(hint.payload.zoneId)} has ${hint.payload.personCount} ${noun}`;
   }
 
   if (hint.type === HintType.AdjacentObstacle) {

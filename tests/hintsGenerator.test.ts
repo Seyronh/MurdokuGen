@@ -219,6 +219,42 @@ describe("generateHints", () => {
       error: RangeError,
     },
     {
+      name: "throws for non-rectangular zoneMap with a short row",
+      maps: [
+        [
+          [0, 0],
+          [0],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+      ],
+      error: RangeError,
+    },
+    {
+      name: "throws for non-rectangular zoneMap with a long row",
+      maps: [
+        [
+          [0, 0],
+          [0, 0, 1],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+        [
+          [1, 0],
+          [0, 1],
+        ],
+      ],
+      error: RangeError,
+    },
+    {
       name: "throws for negative zone IDs",
       maps: [
         [
@@ -326,7 +362,11 @@ describe("generateHints", () => {
         [0, 0],
       ],
     );
-    expect(hints.length).toBeGreaterThanOrEqual(0);
+    expect(hints).toHaveLength(1);
+    expect(hints[0]?.type).toBe(HintType.ZoneCount);
+    if (hints[0]?.type === HintType.ZoneCount) {
+      expect(hints[0].payload).toEqual({ zoneId: 0, personCount: 1 });
+    }
   });
 
   test("generates adjacent obstacle hints for boundary persons", () => {
@@ -351,32 +391,109 @@ describe("generateHints", () => {
     expect(hints.length).toBeGreaterThan(0);
   });
 
-  test("generates cardinal hints in all directions", () => {
-    const northSouth = generateHints(
-      [
-        [0, 0],
-        [0, 0],
-      ],
-      [
-        [1, 0],
-        [1, 0],
-      ],
-      [
-        [0, 0],
-        [0, 0],
-      ],
-      { allowedTypes: [HintType.CardinalRelation] },
-    );
-    expect(northSouth.length).toBeGreaterThanOrEqual(0);
+  test("generates cardinal hints in all orthogonal and diagonal directions", () => {
+    const cases = [
+      {
+        solution: [
+          [1, 0],
+          [1, 0],
+        ],
+        directions: [Direction.North, Direction.South],
+        distance: 1,
+      },
+      {
+        solution: [
+          [1, 1],
+          [0, 0],
+        ],
+        directions: [Direction.East, Direction.West],
+        distance: 1,
+      },
+      {
+        solution: [
+          [1, 0],
+          [0, 1],
+        ],
+        directions: [Direction.NorthWest, Direction.SouthEast],
+        distance: 1,
+      },
+      {
+        solution: [
+          [0, 1],
+          [1, 0],
+        ],
+        directions: [Direction.NorthEast, Direction.SouthWest],
+        distance: 1,
+      },
+    ] as const;
 
-    const eastWest = generateHints(
+    for (const { solution, directions, distance } of cases) {
+      const hints = generateHints(
+        [
+          [0, 0],
+          [0, 0],
+        ],
+        solution.map((row) => [...row]),
+        [
+          [0, 0],
+          [0, 0],
+        ],
+        {
+          allowedTypes: [HintType.CardinalRelation],
+          deduplicate: false,
+        },
+      );
+
+      expect(hints).toHaveLength(2);
+      for (const hint of hints) {
+        expect(hint.type).toBe(HintType.CardinalRelation);
+        if (hint.type === HintType.CardinalRelation) {
+          expect(directions).toContain(hint.payload.direction);
+          expect(hint.payload.distance).toBe(distance);
+        }
+      }
+    }
+  });
+
+  test("uses the larger axis difference as diagonal distance", () => {
+    const hints = generateHints(
+      [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      [
+        [1, 0, 0],
+        [0, 0, 0],
+        [0, 0, 1],
+      ],
+      [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ],
+      { allowedTypes: [HintType.CardinalRelation] },
+    );
+
+    for (const hint of hints) {
+      expect(hint.type).toBe(HintType.CardinalRelation);
+      if (hint.type === HintType.CardinalRelation) {
+        expect(hint.payload.direction).toBe(Direction.NorthWest);
+        expect(hint.payload.distance).toBe(2);
+      }
+    }
+    expect(hints).toHaveLength(1);
+  });
+
+  test("deduplicates mirrored cardinal relations", () => {
+    const hints = generateHints(
       [
         [0, 0],
         [0, 0],
       ],
       [
-        [1, 1],
-        [0, 0],
+        [1, 0],
+        [1, 0],
       ],
       [
         [0, 0],
@@ -384,7 +501,8 @@ describe("generateHints", () => {
       ],
       { allowedTypes: [HintType.CardinalRelation] },
     );
-    expect(eastWest.length).toBeGreaterThanOrEqual(0);
+
+    expect(hints).toHaveLength(1);
   });
 
   // formatHint tests for all directions
@@ -394,6 +512,10 @@ describe("generateHints", () => {
       [Direction.South, "south"],
       [Direction.East, "east"],
       [Direction.West, "west"],
+      [Direction.NorthEast, "northeast"],
+      [Direction.NorthWest, "northwest"],
+      [Direction.SouthEast, "southeast"],
+      [Direction.SouthWest, "southwest"],
     ] as const;
 
     for (const [direction, label] of cases) {
@@ -451,6 +573,16 @@ describe("generateHints", () => {
     );
     expect(adjacent).toContain("Person 1");
     expect(adjacent).toContain("obstacle");
+  });
+
+  test("formats ZoneCount with singular person", () => {
+    const text = formatHint({
+      id: "hint_1",
+      type: HintType.ZoneCount,
+      difficulty: "easy",
+      payload: { zoneId: 0, personCount: 1 },
+    });
+    expect(text).toBe("Zone 0 has 1 person");
   });
 
   test("uses custom template when provided", () => {
@@ -626,7 +758,52 @@ describe("generateHints", () => {
 
   test("handles 1x1 map with only obstacles", () => {
     const hints = generateHints([[0]], [[0]], [[1]]);
-    expect(hints.length).toBeGreaterThanOrEqual(0);
+    expect(hints).toHaveLength(1);
+    expect(hints[0]?.type).toBe(HintType.ZoneCount);
+    if (hints[0]?.type === HintType.ZoneCount) {
+      expect(hints[0].payload).toEqual({ zoneId: 0, personCount: 0 });
+    }
+  });
+
+  test("rejects self-referential hints in strict mode", () => {
+    const selfHints: Hint[] = [
+      {
+        id: "",
+        type: HintType.SameZone,
+        difficulty: "medium",
+        payload: { personIds: [1, 1], zoneId: 0 },
+      },
+      {
+        id: "",
+        type: HintType.CardinalRelation,
+        difficulty: "hard",
+        payload: {
+          personId: 1,
+          referencePersonId: 1,
+          direction: Direction.North,
+          distance: 0,
+        },
+      },
+    ];
+    const plugin: HintGeneratorPlugin = {
+      id: "self-referential",
+      generate: () => selfHints,
+    };
+
+    const relaxed = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [plugin],
+      random: () => 0,
+    });
+    expect(relaxed).toEqual([]);
+
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        includeBuiltIns: false,
+        plugins: [plugin],
+        strictMode: true,
+      }),
+    ).toThrow("Invalid hint generated");
   });
 
   // Complex scenarios
@@ -900,6 +1077,120 @@ describe("generateHints", () => {
     });
 
     expect(hints.length).toBe(0);
+  });
+
+  test("accepts AdjacentObstacle hints with exact obstacle payloads", () => {
+    const payload = {
+      personId: 1,
+      directions: [Direction.East],
+      obstaclePositions: [{ row: 0, col: 1 }],
+    };
+    const diagonalPayload = {
+      personId: 2,
+      directions: [Direction.SouthWest],
+      obstaclePositions: [{ row: 1, col: 1 }],
+    };
+    const plugin: HintGeneratorPlugin = {
+      id: "valid-adjacent",
+      generate: () => [
+        {
+          id: "",
+          type: HintType.AdjacentObstacle,
+          difficulty: "medium",
+          payload,
+        },
+        {
+          id: "",
+          type: HintType.AdjacentObstacle,
+          difficulty: "medium",
+          payload: diagonalPayload,
+        },
+      ],
+    };
+
+    const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [plugin],
+      random: () => 0,
+    });
+
+    expect(hints).toHaveLength(2);
+  });
+
+  test("rejects AdjacentObstacle hints with mismatched obstacle payloads", () => {
+    const invalidPayloads = [
+      {
+        personId: 1,
+        directions: [Direction.East],
+        obstaclePositions: [{ row: 0, col: 3 }],
+      },
+      {
+        personId: 1,
+        directions: [Direction.East],
+        obstaclePositions: [
+          { row: 0, col: 1 },
+          { row: 0, col: 2 },
+        ],
+      },
+      {
+        personId: 1,
+        directions: [Direction.East],
+        obstaclePositions: [
+          { row: 0, col: 1 },
+          { row: 0, col: 1 },
+        ],
+      },
+      {
+        personId: 1,
+        directions: [Direction.South],
+        obstaclePositions: [{ row: 1, col: 0 }],
+      },
+      {
+        personId: 1,
+        directions: [Direction.East, Direction.East],
+        obstaclePositions: [{ row: 0, col: 1 }],
+      },
+      {
+        personId: 1,
+        directions: [Direction.North],
+        obstaclePositions: [{ row: -1, col: 0 }],
+      },
+      {
+        personId: 1,
+        directions: ["up" as Direction],
+        obstaclePositions: [],
+      },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const plugin: HintGeneratorPlugin = {
+        id: "invalid-adjacent",
+        generate: () => [
+          {
+            id: "",
+            type: HintType.AdjacentObstacle,
+            difficulty: "medium",
+            payload,
+          },
+        ],
+      };
+
+      expect(
+        generateHints(zoneMap, solutionMap, obstacleMap, {
+          includeBuiltIns: false,
+          plugins: [plugin],
+          strictMode: false,
+          random: () => 0,
+        }),
+      ).toEqual([]);
+      expect(() =>
+        generateHints(zoneMap, solutionMap, obstacleMap, {
+          includeBuiltIns: false,
+          plugins: [plugin],
+          strictMode: true,
+        }),
+      ).toThrow("Invalid hint generated: adjacent_obstacle");
+    }
   });
 
   // Test with plugin that generates invalid AdjacentObstacle hints

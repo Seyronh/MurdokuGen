@@ -10,12 +10,16 @@ export enum HintType {
   CardinalRelation = "cardinal_relation",
 }
 
-/** Cardinal direction used by directional hints. */
+/** Cardinal or diagonal direction used by directional hints. */
 export enum Direction {
   North = "north",
-  South = "south",
+  NorthEast = "northeast",
   East = "east",
+  SouthEast = "southeast",
+  South = "south",
+  SouthWest = "southwest",
   West = "west",
+  NorthWest = "northwest",
 }
 
 /** Difficulty tag of a hint. */
