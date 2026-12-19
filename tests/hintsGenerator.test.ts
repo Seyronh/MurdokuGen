@@ -144,6 +144,31 @@ describe("generateHints", () => {
     ).toThrow("Invalid hint generated");
   });
 
+  test("rejects directions inherited from Object.prototype", () => {
+    const spoofPlugin: HintGeneratorPlugin = {
+      id: "spoofed",
+      generate: (_context: HintGenerationContext): Hint[] => [
+        {
+          id: "",
+          type: HintType.AdjacentObstacle,
+          difficulty: "easy",
+          payload: {
+            personId: 1,
+            directions: ["toString"] as Direction[],
+          },
+        },
+      ],
+    };
+
+    const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [spoofPlugin],
+      strictMode: false,
+    });
+
+    expect(hints).toHaveLength(0);
+  });
+
   test("formats hints with custom labels for i18n/theming", () => {
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
       allowedTypes: [HintType.CardinalRelation],

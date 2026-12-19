@@ -250,8 +250,8 @@ function validateHint(
 
     const expectedPositions: HintCoordinate[] = [];
     for (const direction of directions) {
-      const offset = DIRECTION_OFFSETS[direction];
-      if (!offset) return false;
+      if (!Object.hasOwn(DIRECTION_OFFSETS, direction)) return false;
+      const offset = DIRECTION_OFFSETS[direction]!;
 
       const row = person.row + offset[0];
       const col = person.col + offset[1];
