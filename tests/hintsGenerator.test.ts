@@ -31,6 +31,9 @@ describe("generateHints", () => {
     [1, 0, 0, 0],
   ];
 
+  const zeros = (height: number, width: number): number[][] =>
+    Array.from({ length: height }, () => Array<number>(width).fill(0));
+
   test("throws for non-rectangular maps", () => {
     expect(() =>
       generateHints(
@@ -166,13 +169,19 @@ describe("generateHints", () => {
   });
 
   // Input validation tests
-  test("throws for empty zoneMap", () => {
-    expect(() => generateHints([], [[1]], [[0]])).toThrow(RangeError);
-  });
-
-  test("throws for zoneMap with empty rows", () => {
-    expect(() =>
-      generateHints(
+  const invalidMapCases: Array<{
+    name: string;
+    maps: [number[][], number[][], number[][]];
+    error: typeof RangeError | typeof TypeError;
+  }> = [
+    {
+      name: "throws for empty zoneMap",
+      maps: [[], [[1]], [[0]]],
+      error: RangeError,
+    },
+    {
+      name: "throws for zoneMap with empty rows",
+      maps: [
         [[], []],
         [
           [1, 1],
@@ -182,48 +191,36 @@ describe("generateHints", () => {
           [0, 0],
           [0, 0],
         ],
-      ),
-    ).toThrow(RangeError);
-  });
-
-  test("throws for non-rectangular solutionMap", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+      ],
+      error: RangeError,
+    },
+    {
+      name: "throws for non-rectangular solutionMap",
+      maps: [
+        zeros(2, 2),
         [
           [1, 0, 0],
           [1, 0],
         ],
-        [
-          [0, 0],
-          [0, 0],
-        ],
-      ),
-    ).toThrow(RangeError);
-  });
-
-  test("throws for non-rectangular obstacleMap", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+        zeros(2, 2),
+      ],
+      error: RangeError,
+    },
+    {
+      name: "throws for non-rectangular obstacleMap",
+      maps: [
+        zeros(2, 2),
         [
           [1, 0],
           [1, 0],
         ],
         [[0, 0]],
-      ),
-    ).toThrow(RangeError);
-  });
-
-  test("throws for negative zone IDs", () => {
-    expect(() =>
-      generateHints(
+      ],
+      error: RangeError,
+    },
+    {
+      name: "throws for negative zone IDs",
+      maps: [
         [
           [0, -1],
           [0, 0],
@@ -232,17 +229,13 @@ describe("generateHints", () => {
           [1, 0],
           [0, 0],
         ],
-        [
-          [0, 0],
-          [0, 0],
-        ],
-      ),
-    ).toThrow(TypeError);
-  });
-
-  test("throws for non-integer zone IDs", () => {
-    expect(() =>
-      generateHints(
+        zeros(2, 2),
+      ],
+      error: TypeError,
+    },
+    {
+      name: "throws for non-integer zone IDs",
+      maps: [
         [
           [0, 1.5],
           [0, 0],
@@ -251,59 +244,38 @@ describe("generateHints", () => {
           [1, 0],
           [0, 0],
         ],
-        [
-          [0, 0],
-          [0, 0],
-        ],
-      ),
-    ).toThrow(TypeError);
-  });
-
-  test("throws for invalid solutionMap values", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+        zeros(2, 2),
+      ],
+      error: TypeError,
+    },
+    {
+      name: "throws for invalid solutionMap values",
+      maps: [
+        zeros(2, 2),
         [
           [2, 0],
           [0, 0],
         ],
-        [
-          [0, 0],
-          [0, 0],
-        ],
-      ),
-    ).toThrow(TypeError);
-  });
-
-  test("throws for negative solutionMap values", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+        zeros(2, 2),
+      ],
+      error: TypeError,
+    },
+    {
+      name: "throws for negative solutionMap values",
+      maps: [
+        zeros(2, 2),
         [
           [-1, 0],
           [0, 0],
         ],
-        [
-          [0, 0],
-          [0, 0],
-        ],
-      ),
-    ).toThrow(TypeError);
-  });
-
-  test("throws for invalid obstacleMap values", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+        zeros(2, 2),
+      ],
+      error: TypeError,
+    },
+    {
+      name: "throws for invalid obstacleMap values",
+      maps: [
+        zeros(2, 2),
         [
           [1, 0],
           [0, 0],
@@ -312,17 +284,13 @@ describe("generateHints", () => {
           [2, 0],
           [0, 0],
         ],
-      ),
-    ).toThrow(TypeError);
-  });
-
-  test("throws for negative obstacleMap values", () => {
-    expect(() =>
-      generateHints(
-        [
-          [0, 0],
-          [0, 0],
-        ],
+      ],
+      error: TypeError,
+    },
+    {
+      name: "throws for negative obstacleMap values",
+      maps: [
+        zeros(2, 2),
         [
           [1, 0],
           [0, 0],
@@ -331,9 +299,16 @@ describe("generateHints", () => {
           [-1, 0],
           [0, 0],
         ],
-      ),
-    ).toThrow(TypeError);
-  });
+      ],
+      error: TypeError,
+    },
+  ];
+
+  for (const { name, maps, error } of invalidMapCases) {
+    test(name, () => {
+      expect(() => generateHints(...maps)).toThrow(error);
+    });
+  }
 
   // Edge case tests
   test("generates hints with single person", () => {
@@ -414,69 +389,22 @@ describe("generateHints", () => {
 
   // formatHint tests for all directions
   test("formats cardinal hints in all directions", () => {
-    const north = formatHint(
-      {
+    const cases = [
+      [Direction.North, "north"],
+      [Direction.South, "south"],
+      [Direction.East, "east"],
+      [Direction.West, "west"],
+    ] as const;
+
+    for (const [direction, label] of cases) {
+      const text = formatHint({
         id: "hint_1",
         type: HintType.CardinalRelation,
         difficulty: "hard",
-        payload: {
-          personId: 1,
-          referencePersonId: 2,
-          direction: Direction.North,
-          distance: 1,
-        },
-      },
-      {},
-    );
-    expect(north).toContain("north");
-
-    const south = formatHint(
-      {
-        id: "hint_2",
-        type: HintType.CardinalRelation,
-        difficulty: "hard",
-        payload: {
-          personId: 1,
-          referencePersonId: 2,
-          direction: Direction.South,
-          distance: 1,
-        },
-      },
-      {},
-    );
-    expect(south).toContain("south");
-
-    const east = formatHint(
-      {
-        id: "hint_3",
-        type: HintType.CardinalRelation,
-        difficulty: "hard",
-        payload: {
-          personId: 1,
-          referencePersonId: 2,
-          direction: Direction.East,
-          distance: 2,
-        },
-      },
-      {},
-    );
-    expect(east).toContain("east");
-
-    const west = formatHint(
-      {
-        id: "hint_4",
-        type: HintType.CardinalRelation,
-        difficulty: "hard",
-        payload: {
-          personId: 1,
-          referencePersonId: 2,
-          direction: Direction.West,
-          distance: 2,
-        },
-      },
-      {},
-    );
-    expect(west).toContain("west");
+        payload: { personId: 1, referencePersonId: 2, direction, distance: 1 },
+      });
+      expect(text).toContain(label);
+    }
   });
 
   test("formats all hint types correctly", () => {
@@ -764,28 +692,28 @@ describe("generateHints", () => {
   });
 
   // Test actual deduplication behavior with duplicate hints
-  test("deduplicates duplicate zone count hints", () => {
-    const dedupPlugin: HintGeneratorPlugin = {
-      id: "dedup-test",
-      generate: (_context: HintGenerationContext): Hint[] => [
-        {
-          id: "",
-          type: HintType.ZoneCount,
-          difficulty: "easy",
-          payload: { zoneId: 0, personCount: 1 },
-        },
-        {
-          id: "",
-          type: HintType.ZoneCount,
-          difficulty: "easy",
-          payload: { zoneId: 0, personCount: 1 },
-        },
-      ],
-    };
+  const duplicateZoneCountPlugin: HintGeneratorPlugin = {
+    id: "dedup-test",
+    generate: (_context: HintGenerationContext): Hint[] => [
+      {
+        id: "",
+        type: HintType.ZoneCount,
+        difficulty: "easy",
+        payload: { zoneId: 0, personCount: 1 },
+      },
+      {
+        id: "",
+        type: HintType.ZoneCount,
+        difficulty: "easy",
+        payload: { zoneId: 0, personCount: 1 },
+      },
+    ],
+  };
 
+  test("deduplicates duplicate zone count hints", () => {
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
       includeBuiltIns: false,
-      plugins: [dedupPlugin],
+      plugins: [duplicateZoneCountPlugin],
       deduplicate: true,
       random: () => 0,
     });
@@ -794,27 +722,9 @@ describe("generateHints", () => {
   });
 
   test("does not deduplicate when disabled", () => {
-    const dedupPlugin: HintGeneratorPlugin = {
-      id: "dedup-test",
-      generate: (_context: HintGenerationContext): Hint[] => [
-        {
-          id: "",
-          type: HintType.ZoneCount,
-          difficulty: "easy",
-          payload: { zoneId: 0, personCount: 1 },
-        },
-        {
-          id: "",
-          type: HintType.ZoneCount,
-          difficulty: "easy",
-          payload: { zoneId: 0, personCount: 1 },
-        },
-      ],
-    };
-
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
       includeBuiltIns: false,
-      plugins: [dedupPlugin],
+      plugins: [duplicateZoneCountPlugin],
       deduplicate: false,
       random: () => 0,
     });

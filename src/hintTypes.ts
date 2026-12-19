@@ -28,14 +28,14 @@ export type HintCoordinate = {
 };
 
 /** Fields shared by every hint. */
-export type HintBase = {
+type HintBase = {
   id: string;
   type: HintType;
   difficulty: HintDifficulty;
   tags?: string[];
 };
 
-export type SameZoneHint = HintBase & {
+type SameZoneHint = HintBase & {
   type: HintType.SameZone;
   payload: {
     personIds: [number, number];
@@ -43,7 +43,7 @@ export type SameZoneHint = HintBase & {
   };
 };
 
-export type ZoneCountHint = HintBase & {
+type ZoneCountHint = HintBase & {
   type: HintType.ZoneCount;
   payload: {
     zoneId: number;
@@ -51,7 +51,7 @@ export type ZoneCountHint = HintBase & {
   };
 };
 
-export type AdjacentObstacleHint = HintBase & {
+type AdjacentObstacleHint = HintBase & {
   type: HintType.AdjacentObstacle;
   payload: {
     personId: number;
@@ -60,7 +60,7 @@ export type AdjacentObstacleHint = HintBase & {
   };
 };
 
-export type CardinalRelationHint = HintBase & {
+type CardinalRelationHint = HintBase & {
   type: HintType.CardinalRelation;
   payload: {
     personId: number;

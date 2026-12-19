@@ -84,7 +84,7 @@ Default export. Returns `{ zoneMap, solutionMap, obstacleMap }`, each `number[he
 
 ### Errors
 
-- `TypeError` when `width`, `height`, `zonesCount`, `minRoomSize`, `obstaclesCount`, or `hintCount` is not an integer, or when `obstaclesCount`/`hintCount` is negative.
+- `TypeError` when `width`, `height`, `zonesCount`, `obstaclesCount`, or `hintCount` is not an integer, or when `obstaclesCount`/`hintCount` is negative.
 - `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
 - `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
 - `Error("could not generate rooms with the requested constraints")` if `Math.random` is replaced with a source returning invalid values during zone generation.
@@ -243,14 +243,12 @@ Development uses Bun 1.5.0 (see `packageManager` in `package.json`); the publish
 bun install
 bun run lint
 bun run typecheck
-bun run typecheck:aot
 bun test
 bun run test:coverage
-bun run test:aot
 bun run build
 ```
 
-`bun run lint` runs Bun's built-in linter with `bun lint --max-warnings=0`. `bun run typecheck` runs `bun check` across source and tests, and `bun run typecheck:aot` runs `bun check --aot src/index.ts`. `bun run test:aot` compiles the tests ahead of time with `bun test --aot`. Coverage thresholds are 100% for lines and functions in `bunfig.toml`. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
+`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. `CHANGELOG.md` is generated automatically by release-please.
 
 ## License
 
