@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, spyOn, test } from "bun:test";
 import obstaclesGenerator from "../src/obstaclesGenerator";
 
 describe("obstaclesGenerator", () => {
@@ -84,7 +84,7 @@ describe("obstaclesGenerator", () => {
       [0, 0, 0, 0, 0, 0],
     ];
 
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(0);
     const result = obstaclesGenerator(zoneMap, solutionMap, 4);
     randomSpy.mockRestore();
 
@@ -116,7 +116,7 @@ describe("obstaclesGenerator", () => {
       [0, 0, 0, 0, 0],
     ];
 
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(0);
     const result = obstaclesGenerator(zoneMap, solutionMap, 3);
     randomSpy.mockRestore();
 
@@ -147,7 +147,7 @@ describe("obstaclesGenerator", () => {
     const solutionMap = [[0, 0, 0]];
 
     for (const value of [Number.NaN, 2]) {
-      const randomSpy = vi.spyOn(Math, "random").mockReturnValue(value);
+      const randomSpy = spyOn(Math, "random").mockReturnValue(value);
 
       expect(() => obstaclesGenerator(zoneMap, solutionMap, 1)).toThrow(
         "could not place obstacles without breaking zone limits",

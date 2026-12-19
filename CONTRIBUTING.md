@@ -2,36 +2,39 @@
 
 ## Requirements
 
-- Node.js >= 22
-- pnpm 10 (see `packageManager` in `package.json`)
+- Bun 1.5.0 (see `packageManager` in `package.json`)
+
+The published package targets Node.js >= 22 with ESM and CommonJS builds; development, tests, and coverage use Bun.
 
 ## Setup
 
 ```bash
-pnpm install
+bun install
 ```
 
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm run typecheck` | Type-check source files with `tsc --noEmit` |
-| `pnpm test` | Run the Vitest suite once |
-| `pnpm run test:coverage` | Run tests and enforce 100% coverage thresholds |
-| `pnpm run build` | Emit types, CommonJS, and ESM builds into `dist/` |
+| `bun run typecheck` | Type-check source and tests with `bun check` |
+| `bun run typecheck:aot` | Run the AOT compile type checks with `bun check --aot src/index.ts` |
+| `bun test` | Run the Bun test suite once |
+| `bun run test:coverage` | Run tests and enforce 100% line/function coverage thresholds |
+| `bun run test:aot` | Compile and run tests ahead of time with `bun test --aot` |
+| `bun run build` | Emit types, CommonJS, and ESM builds into `dist/` |
 
 ## Guidelines
 
 - Keep all documentation and code comments in English.
-- Add or update tests with every behavior change. Coverage thresholds are 100% for statements, branches, functions, and lines; do not add `c8 ignore` comments to hide untested code.
+- Add or update tests with every behavior change. Coverage thresholds are 100% for lines and functions (configured in `bunfig.toml`); do not add coverage ignore comments to hide untested code.
 - Public API changes need corresponding updates in `README.md` and `docs/decisions/`, and must be described by a Conventional Commit (the changelog is generated from commits).
-- Keep the project dependency-free at runtime. Dev dependencies are TypeScript, Vitest, the Vitest V8 coverage provider, commitlint, and Husky.
+- Keep the project dependency-free at runtime. Dev dependencies are Bun's type declarations, TypeScript (for declaration and build emit), commitlint, and Husky.
 
 ## Commit messages
 
 All commits must follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(optional-scope): <subject>`. Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, and `ci`; mark breaking changes with `!` after the type/scope or a `BREAKING CHANGE:` footer.
 
-Commitlint enforces this through a Husky `commit-msg` hook (installed by `pnpm install`) and a CI job that checks every pull request and push. Do not bypass hooks with `--no-verify`; the CI check will reject non-conforming commits.
+Commitlint enforces this through a Husky `commit-msg` hook (installed by `bun install`) and a CI job that checks every pull request and push. Do not bypass hooks with `--no-verify`; the CI check will reject non-conforming commits.
 
 ## Releases and publishing
 
@@ -45,11 +48,11 @@ On npmjs.com, open the package settings, add a GitHub Actions trusted publisher 
 - Repository: `MurdokuGen`
 - Workflow filename: `publish.yml`
 
-The publish job uses Node.js 24, which includes the npm CLI version required for trusted publishing. Do not add an `NPM_TOKEN` secret.
+The publish job runs install, tests, and build with Bun 1.5.0, then uses Node.js 24's npm CLI (required for trusted publishing) to publish. Do not add an `NPM_TOKEN` secret.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` validates commit messages and runs typecheck, coverage, build, and `npm pack --dry-run` on Node.js 22 and 24 for pushes and pull requests.
+`.github/workflows/ci.yml` validates commit messages and runs `bun check`, `bun check --aot`, coverage, `bun test --aot`, build, and `bun pm pack --dry-run` on Bun 1.5.0 for pushes and pull requests.
 
 ## License
 

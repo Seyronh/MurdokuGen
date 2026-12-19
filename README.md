@@ -237,17 +237,19 @@ const { default: generateMurdoku, generateHints, formatHint, HintType } = requir
 
 ## Development
 
-Requires Node.js >= 22 and pnpm 10.
+Development uses Bun 1.5.0 (see `packageManager` in `package.json`); the published package still targets Node.js >= 22.
 
 ```bash
-pnpm install
-pnpm run typecheck
-pnpm test
-pnpm run test:coverage
-pnpm run build
+bun install
+bun run typecheck
+bun run typecheck:aot
+bun test
+bun run test:coverage
+bun run test:aot
+bun run build
 ```
 
-Coverage thresholds are 100% for statements, branches, functions, and lines. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
+`bun run typecheck` runs `bun check` across source and tests, and `bun run typecheck:aot` runs `bun check --aot src/index.ts`. `bun run test:aot` compiles the tests ahead of time with `bun test --aot`. Coverage thresholds are 100% for lines and functions in `bunfig.toml`. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
 
 ## License
 

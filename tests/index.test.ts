@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import generateMurdoku from "../src/index";
 
 type Board = ReturnType<typeof generateMurdoku>;
@@ -112,7 +112,7 @@ function expectValidBoard(
       }
     }
 
-    expect(visited.size).toBe(zoneSizes.get(zone));
+    expect(visited.size).toBe(zoneSizes.get(zone)!);
   }
 }
 

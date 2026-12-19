@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, spyOn, test } from "bun:test";
 import zoneGenerator from "../src/zoneGenerator";
 
 function expectValidZones(
@@ -123,7 +123,7 @@ describe("zoneGenerator", () => {
   });
 
   test("handles deterministic random sources", () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(0);
     expectValidZones(zoneGenerator(6, 6, 4), 6, 6, 4, 3);
 
     randomSpy.mockReturnValue(0.9);
@@ -133,7 +133,7 @@ describe("zoneGenerator", () => {
   });
 
   test("throws when random source is invalid", () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(Number.NaN);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(Number.NaN);
 
     expect(() => zoneGenerator(3, 3, 2, 2)).toThrow(
       "could not generate rooms with the requested constraints",
@@ -143,7 +143,7 @@ describe("zoneGenerator", () => {
   });
 
   test("throws when random source returns out-of-range indexes", () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(1);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(1);
 
     expect(() => zoneGenerator(4, 4, 3, 2)).toThrow(
       "could not generate rooms with the requested constraints",

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import {
   Direction,
   type GenerateHintsOptions,
@@ -1125,7 +1125,7 @@ describe("generateHints", () => {
       hintCount: undefined,
       random: () => 0,
       plugins: [invalidPlugin, duplicatePlugin],
-    } as GenerateHintsOptions;
+    } as unknown as GenerateHintsOptions;
 
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, options);
 

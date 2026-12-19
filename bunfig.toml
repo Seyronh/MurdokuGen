@@ -1,0 +1,4 @@
+[test]
+coverageThreshold = { lines = 1, functions = 1 }
+coverageReporter = "text"
+coverageDir = "coverage"

@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, spyOn, test } from "bun:test";
 import solutionGenerator from "../src/solutionGenerator";
 
 function expectValidSolution(
@@ -52,7 +52,7 @@ describe("solutionGenerator", () => {
   });
 
   test("stays valid with extreme random values", () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    const randomSpy = spyOn(Math, "random").mockReturnValue(0);
     expectValidSolution(solutionGenerator(3, 3), 3, 3);
 
     randomSpy.mockReturnValue(0.9999999);

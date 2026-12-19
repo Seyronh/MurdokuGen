@@ -19,11 +19,11 @@ Generation uses randomness for room shapes, person placement, obstacle placement
 ## Trade-offs
 
 - The injected `random` source is limited to hint order, matching the public `GenerateHintsOptions` type. Boards are intentionally not seedable; tests spy on `Math.random` or assert structural invariants.
-- Defensive checks are covered by tests instead of `c8 ignore` comments.
+- Defensive checks are covered by tests instead of coverage ignore comments.
 - There is no attempt to make generation deterministic across engines; `Math.random` and typed-array iteration are platform-level.
 
 ## Consequences
 
-- Tests can force deterministic room cuts or placements with `vi.spyOn(Math, "random")`.
+- Tests run with Bun (`bun test` and `bun test --aot`) and can force deterministic room cuts or placements with `spyOn(Math, "random")`.
 - Invalid random functions do not silently create `undefined` indices in zone or obstacle generation; they fail with explicit errors.
 - Hint generation stays robust with injected random functions that return `NaN` or exact `1`, because out-of-range shuffle indices are skipped.

@@ -27,4 +27,4 @@ Maps are generated in this order:
 - Dense-zone failures (`could not generate rooms with the requested constraints` from retries) are gone; the only remaining failure from randomness is the defensive random-index guard in `zoneGenerator`.
 - Zones are contiguous, have at least `minRoomSize` cells, and 1D boards are supported.
 - Person cells are always marked `1` in `obstacleMap`; extra obstacles are placed only on cells that are free in `solutionMap`.
-- No `c8 ignore` comments are needed for generation code.
+- No coverage ignore comments are needed for generation code.
