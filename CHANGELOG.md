@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 This file is generated automatically by release-please from Conventional Commits; do not edit it manually.
 
+## [1.2.0](https://github.com/Seyronh/MurdokuGen/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* add seeded randomness and public board validation ([4791ea7](https://github.com/Seyronh/MurdokuGen/commit/4791ea7aea4ce7fefeda110ba16037d61bd81be1))
+
+
+### Bug Fixes
+
+* **hints:** support diagonal relations and strict hint validation ([6dbc7e4](https://github.com/Seyronh/MurdokuGen/commit/6dbc7e4f607b54e28f9e344faf80c35f5c03a5a9))
+
 ## [1.1.0](https://github.com/Seyronh/MurdokuGen/compare/v1.0.2...v1.1.0) (2026-12-19)
 
 
