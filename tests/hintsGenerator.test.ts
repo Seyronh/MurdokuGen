@@ -154,7 +154,8 @@ describe("generateHints", () => {
           difficulty: "easy",
           payload: {
             personId: 1,
-            directions: ["toString"] as Direction[],
+            directions: ["toString"] as unknown as Direction[],
+            obstaclePositions: [],
           },
         },
       ],
@@ -1423,15 +1424,16 @@ describe("generateHints", () => {
     expect(generated?.id).toMatch(/^hint_\d+$/);
   });
 
-  test("ignores invalid random values when shuffling", () => {
-    const nanHints = generateHints(zoneMap, solutionMap, obstacleMap, {
-      random: () => Number.NaN,
-    });
-    const highHints = generateHints(zoneMap, solutionMap, obstacleMap, {
-      random: () => 1,
-    });
-
-    expect(nanHints.length).toBeGreaterThan(0);
-    expect(highHints.length).toBeGreaterThan(0);
+  test("throws for invalid random values when shuffling", () => {
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        random: () => Number.NaN,
+      }),
+    ).toThrow("could not shuffle hints with the requested random values");
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        random: () => 1,
+      }),
+    ).toThrow("could not shuffle hints with the requested random values");
   });
 });

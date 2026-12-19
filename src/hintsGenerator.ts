@@ -10,6 +10,7 @@ import {
   HintType,
   type PersonPosition,
 } from "./hintTypes.js";
+import { shuffleInPlace } from "./random.js";
 
 function assertRectangularMap(
   map: number[][],
@@ -111,19 +112,6 @@ function buildContext(
     personsByZone,
     obstaclePositions,
   };
-}
-
-function shuffleInPlace<T>(items: T[], random: () => number): void {
-  for (let i = items.length - 1; i > 0; i--) {
-    const rawIndex = Math.floor(random() * (i + 1));
-    if (!(rawIndex >= 0 && rawIndex <= i)) {
-      continue;
-    }
-
-    const temp = items[i];
-    items[i] = items[rawIndex] as T;
-    items[rawIndex] = temp as T;
-  }
 }
 
 const DIRECTION_OFFSETS: Record<string, readonly [number, number]> = {
@@ -502,7 +490,11 @@ export function generateHints(
     hints = validatedHints;
   }
 
-  shuffleInPlace(hints, random);
+  shuffleInPlace(
+    hints,
+    random,
+    "could not shuffle hints with the requested random values",
+  );
 
   if (hintCount !== undefined) {
     hints = hints.slice(0, hintCount);
