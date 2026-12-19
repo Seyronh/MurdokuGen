@@ -114,10 +114,11 @@ Checked rules: all three maps are non-empty rectangular arrays of the same shape
 
 - `TypeError` in `generateMurdoku` when `width`, `height`, `zonesCount`, or `obstaclesCount` is not an integer, or when `obstaclesCount` is negative. Message examples: `"width and height must be integers"`, `"zonesCount must be an integer"`, `"obstaclesCount must be a non-negative integer"`.
 - `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, non-positive `zonesCount`, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
-- `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
+- `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps, or maps whose `width * height` exceeds 10,000 cells; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
 - `Error("could not generate rooms with the requested constraints")` if the injected `random` source returns invalid values during zone generation.
 - `Error("could not generate solution with the requested constraints")` if the injected `random` source returns invalid values during person placement.
 - `Error("could not place obstacles without breaking zone limits")` if the injected `random` source returns invalid values during obstacle placement.
+- `Error("could not shuffle hints with the requested random values")` if the injected `random` source returns invalid values during the final hint shuffle.
 
 Validation of scalar arguments is centralized in `generateMurdoku`; internal generators (`zoneGenerator`, `solutionGenerator`, `obstaclesGenerator`) are not part of the public API.
 
@@ -205,7 +206,7 @@ Options (each default applies only when the option is `undefined`, so explicit `
 | `plugins` | `HintGeneratorPlugin[]` | `[]` | Extra plugins, run after built-ins in order |
 | `strictMode` | `boolean` | `false` | Invalid hints are dropped by default; `true` throws `Error("Invalid hint generated: <type>")` |
 | `deduplicate` | `boolean` | `true` | Remove duplicate valid hints using a key that ignores `id` |
-| `random` | `() => number` | `Math.random` | Random source for the final hint shuffle |
+| `random` | `() => number` | `Math.random` | Random source for the final hint shuffle; throws on invalid random values (see Errors) |
 
 Pipeline: resolve options, validate `hintCount`, build context from maps, run plugins (built-ins then custom), filter by `allowedTypes`, filter by `difficulty`, validate, deduplicate, shuffle, slice to `hintCount`, and assign ids.
 

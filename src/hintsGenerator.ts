@@ -417,7 +417,9 @@ function withIds(hints: Hint[]): Hint[] {
 
 /**
  * Generates validated, deduplicated and shuffled hints for a board.
- * Throws `RangeError` for non-rectangular/empty maps and `TypeError` for invalid cell values.
+ * Throws `RangeError` for non-rectangular/empty maps and maps above `MAX_BOARD_CELLS`,
+ * `TypeError` for invalid cell values, and `Error` when `random` yields an
+ * out-of-range index during the final shuffle.
  */
 export function generateHints(
   zoneMap: number[][],
