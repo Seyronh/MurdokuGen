@@ -16,12 +16,12 @@ Pipeline:
    - Built-in difficulties: `ZoneCount` = `"easy"`, `SameZone` and `AdjacentObstacle` = `"medium"`, `CardinalRelation` = `"hard"`.
 6. **Validate** each remaining hint:
    - `ZoneCount`: `personCount` equals the actual number of people in `zoneId`.
-   - `SameZone`: both people exist, are in `zoneId`, and share that zone.
-   - `AdjacentObstacle`: the person exists, at least one direction is listed, and every listed direction has an obstacle at the matching adjacent coordinate.
-   - `CardinalRelation`: both people exist and the reference person is in the given direction at the given distance.
+   - `SameZone`: both people exist, are distinct, are in `zoneId`, and share that zone.
+   - `AdjacentObstacle`: the person exists; `directions` is non-empty, has no duplicates, and every entry maps to one of the eight `Direction` offsets; each target cell is inside the board and has `obstacleMap === 1`; and `obstaclePositions` matches the expected adjacent obstacle cells exactly (same length, no missing, duplicate, or extra positions).
+   - `CardinalRelation`: both people exist and are distinct, and the reference person is in the given cardinal or diagonal direction at the given distance (the larger of the row and column differences).
    - Validation uses a `Map<personId, PersonPosition>` so lookups are constant time instead of scanning the person list.
    - Invalid hints are dropped when `strictMode` is `false` (default); when `true`, generation throws `Error("Invalid hint generated: <type>")`.
-7. **Deduplicate** when `deduplicate` is `true` (default), using a type-specific key that ignores `id`.
+7. **Deduplicate** when `deduplicate` is `true` (default), using a type-specific key that ignores `id`. Cardinal relations are canonicalized by person id order, so mirrored pairs such as "A north of B" and "B south of A" collapse into one hint.
 8. **Shuffle** with `random` (Fisher-Yates).
 9. **Slice** to `hintCount` when provided.
 10. **Assign ids**: every hint keeps a non-empty plugin-supplied `id`; otherwise it receives `hint_<index>` where `index` is its 1-based position in the returned array.
@@ -36,5 +36,6 @@ Pipeline:
 
 - Passing `{ difficulty: undefined }` yields the default `"mixed"`, not an empty result.
 - `allowedTypes: []` returns `[]`.
+- Invalid `AdjacentObstacle` payloads (duplicate/unknown directions, out-of-board targets, obstacles not marked in `obstacleMap`, mismatched or duplicated `obstaclePositions`) are dropped or throw in `strictMode` like any other invalid hint.
 - User plugin ids for individual hints survive the pipeline.
 - Invalid random values from injected `random` functions are skipped during hint shuffling rather than producing `undefined` indices.

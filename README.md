@@ -72,7 +72,7 @@ For valid inputs, `generateMurdoku` guarantees:
 
 ## API
 
-### `generateMurdoku(width, height, zonesCount, obstaclesCount)`
+### `generateMurdoku(width, height, zonesCount, obstaclesCount, options?)`
 
 Default export. Returns `{ zoneMap, solutionMap, obstacleMap }`, each `number[height][width]`.
 
@@ -81,14 +81,45 @@ Default export. Returns `{ zoneMap, solutionMap, obstacleMap }`, each `number[he
 | `width`, `height` | Board dimensions; positive integers with `width * height <= 10000` |
 | `zonesCount` | Positive integer count of contiguous zones, each at least 3 cells |
 | `obstaclesCount` | Non-negative integer number of extra obstacles |
+| `options` | Optional `GenerateMurdokuOptions` |
+
+`GenerateMurdokuOptions` has one field:
+
+| Option | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `random` | `() => number` | `Math.random` | Random source in `[0, 1)` used for generation |
+
+```ts
+import generateMurdoku, { createSeededRandom } from "murdokugen";
+
+const options = { random: createSeededRandom(42) };
+const first = generateMurdoku(6, 6, 6, 3, options);
+const second = generateMurdoku(6, 6, 6, 3, {
+  random: createSeededRandom(42),
+});
+// first and second are identical
+```
+
+### `createSeededRandom(seed)`
+
+Returns a deterministic `() => number` source (mulberry32) producing values in `[0, 1)`. `seed` must be an integer (`TypeError` otherwise).
+
+### `validateBoard(zoneMap, solutionMap, obstacleMap)`
+
+Returns `string[]` describing every violated rule; an empty array means the board is valid. It never throws for malformed maps.
+
+Checked rules: all three maps are non-empty rectangular arrays of the same shape; `width * height <= 10000`; zone ids are non-negative integers forming contiguous ids `0..max` with at least 3 edge-connected cells each; solution and obstacle values are `0` or `1`; there are exactly `min(width, height)` people, at most one per row and column, and every person cell is marked with an obstacle; each zone with at least 2 free solution cells keeps at least 2 cells free of extra obstacles, and zones with fewer than 2 free solution cells receive no extra obstacles.
 
 ### Errors
 
-- `TypeError` when `width`, `height`, `zonesCount`, `obstaclesCount`, or `hintCount` is not an integer, or when `obstaclesCount`/`hintCount` is negative.
-- `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
+- `TypeError` in `generateMurdoku` when `width`, `height`, `zonesCount`, or `obstaclesCount` is not an integer, or when `obstaclesCount` is negative. Message examples: `"width and height must be integers"`, `"zonesCount must be an integer"`, `"obstaclesCount must be a non-negative integer"`.
+- `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, non-positive `zonesCount`, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
 - `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
-- `Error("could not generate rooms with the requested constraints")` if `Math.random` is replaced with a source returning invalid values during zone generation.
-- `Error("could not place obstacles without breaking zone limits")` if `Math.random` returns invalid values during obstacle placement.
+- `Error("could not generate rooms with the requested constraints")` if the injected `random` source returns invalid values during zone generation.
+- `Error("could not generate solution with the requested constraints")` if the injected `random` source returns invalid values during person placement.
+- `Error("could not place obstacles without breaking zone limits")` if the injected `random` source returns invalid values during obstacle placement.
+
+Validation of scalar arguments is centralized in `generateMurdoku`; internal generators (`zoneGenerator`, `solutionGenerator`, `obstaclesGenerator`) are not part of the public API.
 
 ## Hints
 
@@ -157,7 +188,7 @@ The plugin above returns a `ZoneCount` hint whose `personCount` matches the boar
 | `SameZone` | `"same_zone"` | `"medium"` | Two people share a zone |
 | `ZoneCount` | `"zone_count"` | `"easy"` | Number of people in a zone |
 | `AdjacentObstacle` | `"adjacent_obstacle"` | `"medium"` | A person has obstacles in listed adjacent directions |
-| `CardinalRelation` | `"cardinal_relation"` | `"hard"` | A person is in a cardinal direction at a given distance from another person |
+| `CardinalRelation` | `"cardinal_relation"` | `"hard"` | A person is in a cardinal or diagonal direction at a given distance from another person |
 
 `HintDifficulty` is `"easy" | "medium" | "hard"`; `difficulty: "mixed"` (the default) applies no difficulty filter.
 
@@ -181,16 +212,16 @@ Pipeline: resolve options, validate `hintCount`, build context from maps, run pl
 ### Validation rules
 
 - `ZoneCount`: `personCount` equals the actual number of people in `zoneId`.
-- `SameZone`: both people exist, are in `zoneId`, and share that zone.
-- `AdjacentObstacle`: the person exists, `directions` is non-empty, and every listed direction has an obstacle at the matching adjacent coordinate.
-- `CardinalRelation`: both people exist and the reference person is in the given direction at the given distance.
+- `SameZone`: both people exist and are distinct, are in `zoneId`, and share that zone.
+- `AdjacentObstacle`: the person exists, `directions` is non-empty with no duplicates and only `Direction` values, every listed direction points inside the board to a cell with `obstacleMap === 1`, and `obstaclePositions` exactly matches the listed adjacent obstacle cells (no duplicates, missing, or extra positions).
+- `CardinalRelation`: both people exist, are distinct, and the reference person is in the given cardinal or diagonal direction at the given distance. The distance is the larger of the row and column differences.
 
 ### `formatHint(hint, context?)`
 
 Default output examples:
 
 - `SameZone`: `"Person 1 and Person 2 are in Zone 0"`
-- `ZoneCount`: `"Zone 0 has 2 people"` (uses the literal `people` regardless of count)
+- `ZoneCount`: `"Zone 0 has 2 people"` (`"Zone 0 has 1 person"` when the count is 1)
 - `AdjacentObstacle`: `"Person 1 is adjacent to an obstacle (north, east)"`
 - `CardinalRelation`: `"Person 1 is south of Person 2"`
 
@@ -206,6 +237,7 @@ Formatter context:
 ```ts
 import type {
   GenerateHintsOptions,
+  GenerateMurdokuOptions,
   Hint,
   HintCoordinate,
   HintDifficulty,
