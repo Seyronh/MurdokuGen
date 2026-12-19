@@ -280,7 +280,7 @@ bun run test:coverage
 bun run build
 ```
 
-`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. `CHANGELOG.md` is generated automatically by release-please.
+`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. Releases are automated by semantic-release, and the [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog.
 
 ## License
 
