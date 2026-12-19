@@ -43,6 +43,7 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun run typecheck
       - run: bun run typecheck:aot
       - run: bun run test:coverage

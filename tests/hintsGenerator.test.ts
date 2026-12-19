@@ -678,13 +678,12 @@ describe("generateHints", () => {
 
   test("handles plugin with missing id", () => {
     const invalidPlugin = {
-      // @ts-ignore
       generate: (_context: HintGenerationContext): Hint[] => [],
     };
     expect(() =>
       generateHints(zoneMap, solutionMap, obstacleMap, {
         includeBuiltIns: false,
-        // @ts-ignore
+        // @ts-expect-error plugin id is required by the type but tolerated at runtime
         plugins: [invalidPlugin],
         random: () => 0,
       }),

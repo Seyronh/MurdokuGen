@@ -3,7 +3,6 @@ import {
   type GenerateHintsOptions,
   type Hint,
   type HintCoordinate,
-  type HintDifficulty,
   type HintFormatterContext,
   type HintGenerationContext,
   type HintGeneratorPlugin,

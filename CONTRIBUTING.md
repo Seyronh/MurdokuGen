@@ -16,6 +16,7 @@ bun install
 
 | Command | Purpose |
 | --- | --- |
+| `bun run lint` | Lint source and tests with `bun lint --max-warnings=0` |
 | `bun run typecheck` | Type-check source and tests with `bun check` |
 | `bun run typecheck:aot` | Run the AOT compile type checks with `bun check --aot src/index.ts` |
 | `bun test` | Run the Bun test suite once |
@@ -48,11 +49,11 @@ On npmjs.com, open the package settings, add a GitHub Actions trusted publisher 
 - Repository: `MurdokuGen`
 - Workflow filename: `publish.yml`
 
-The publish job runs install, tests, and build with Bun 1.5.0, then uses Node.js 24's npm CLI (required for trusted publishing) to publish. Do not add an `NPM_TOKEN` secret.
+The publish job runs lint, tests, and build with Bun 1.5.0, then uses Node.js 24's npm CLI (required for trusted publishing) to publish. Do not add an `NPM_TOKEN` secret.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` validates commit messages and runs `bun check`, `bun check --aot`, coverage, `bun test --aot`, build, and `bun pm pack --dry-run` on Bun 1.5.0 for pushes and pull requests.
+`.github/workflows/ci.yml` validates commit messages and runs `bun lint --max-warnings=0`, `bun check`, `bun check --aot`, coverage, `bun test --aot`, build, and `bun pm pack --dry-run` on Bun 1.5.0 for pushes and pull requests.
 
 ## License
 

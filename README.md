@@ -241,6 +241,7 @@ Development uses Bun 1.5.0 (see `packageManager` in `package.json`); the publish
 
 ```bash
 bun install
+bun run lint
 bun run typecheck
 bun run typecheck:aot
 bun test
@@ -249,7 +250,7 @@ bun run test:aot
 bun run build
 ```
 
-`bun run typecheck` runs `bun check` across source and tests, and `bun run typecheck:aot` runs `bun check --aot src/index.ts`. `bun run test:aot` compiles the tests ahead of time with `bun test --aot`. Coverage thresholds are 100% for lines and functions in `bunfig.toml`. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
+`bun run lint` runs Bun's built-in linter with `bun lint --max-warnings=0`. `bun run typecheck` runs `bun check` across source and tests, and `bun run typecheck:aot` runs `bun check --aot src/index.ts`. `bun run test:aot` compiles the tests ahead of time with `bun test --aot`. Coverage thresholds are 100% for lines and functions in `bunfig.toml`. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
 
 ## License
 

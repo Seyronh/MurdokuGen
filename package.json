@@ -26,9 +26,10 @@
     "build:esm": "tsc -p tsconfig.esm.json",
     "build": "bun run build:types && bun run build:cjs && bun run build:esm && bun scripts/write-package-types.mjs",
     "prepare": "husky",
+    "lint": "bun lint --max-warnings=0",
     "typecheck": "bun check",
     "typecheck:aot": "bun check --aot src/index.ts",
-    "prepublishOnly": "bun run build && bun test",
+    "prepublishOnly": "bun run lint && bun run build && bun test",
     "test": "bun test",
     "test:coverage": "bun test --coverage",
     "test:aot": "bun test --aot"
