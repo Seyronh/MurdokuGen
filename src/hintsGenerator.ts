@@ -1,3 +1,4 @@
+import { MAX_BOARD_CELLS } from "./boardValidator.js";
 import {
   Direction,
   type GenerateHintsOptions,
@@ -43,6 +44,12 @@ function buildContext(
     if (row.length !== width) {
       throw new RangeError("zoneMap must be rectangular");
     }
+  }
+
+  if (height * width > MAX_BOARD_CELLS) {
+    throw new RangeError(
+      `width * height cannot exceed ${MAX_BOARD_CELLS} cells`,
+    );
   }
 
   assertRectangularMap(solutionMap, height, width, "solutionMap");

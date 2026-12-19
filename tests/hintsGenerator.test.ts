@@ -47,6 +47,12 @@ describe("generateHints", () => {
     ).toThrow(RangeError);
   });
 
+  test("rejects maps above MAX_BOARD_CELLS", () => {
+    expect(() =>
+      generateHints(zeros(101, 101), zeros(101, 101), zeros(101, 101)),
+    ).toThrow("width * height cannot exceed 10000 cells");
+  });
+
   test("creates semantic hints for built-in generators", () => {
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
       random: () => 0,
