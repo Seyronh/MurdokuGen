@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   Direction,
+  type GenerateHintsOptions,
   type Hint,
   type HintGenerationContext,
   type HintGeneratorPlugin,
@@ -1084,5 +1085,122 @@ describe("generateHints", () => {
     });
 
     expect(hints.length).toBeGreaterThan(0);
+  });
+
+  test("treats explicit undefined options as omitted", () => {
+    const invalidPlugin: HintGeneratorPlugin = {
+      id: "invalid",
+      generate: () => [
+        {
+          id: "",
+          type: HintType.ZoneCount,
+          difficulty: "easy",
+          payload: { zoneId: 0, personCount: 99 },
+        },
+      ],
+    };
+    const duplicatePlugin: HintGeneratorPlugin = {
+      id: "duplicate",
+      generate: () => [
+        {
+          id: "",
+          type: HintType.ZoneCount,
+          difficulty: "easy",
+          payload: { zoneId: 0, personCount: 1 },
+        },
+        {
+          id: "",
+          type: HintType.ZoneCount,
+          difficulty: "easy",
+          payload: { zoneId: 0, personCount: 1 },
+        },
+      ],
+    };
+
+    const options = {
+      difficulty: undefined,
+      includeBuiltIns: undefined,
+      strictMode: undefined,
+      deduplicate: undefined,
+      hintCount: undefined,
+      random: () => 0,
+      plugins: [invalidPlugin, duplicatePlugin],
+    } as GenerateHintsOptions;
+
+    const hints = generateHints(zoneMap, solutionMap, obstacleMap, options);
+
+    expect(hints.some((hint) => hint.difficulty === "hard")).toBe(true);
+    expect(hints.some((hint) => hint.difficulty === "easy")).toBe(true);
+    expect(
+      hints.some(
+        (hint) =>
+          hint.type === HintType.ZoneCount && hint.payload.personCount === 99,
+      ),
+    ).toBe(false);
+    expect(
+      hints.filter(
+        (hint) =>
+          hint.type === HintType.ZoneCount &&
+          hint.payload.zoneId === 0 &&
+          hint.payload.personCount === 1,
+      ),
+    ).toHaveLength(1);
+  });
+
+  test("returns no hints when allowedTypes is empty", () => {
+    const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      allowedTypes: [],
+      random: () => 0,
+    });
+
+    expect(hints).toEqual([]);
+  });
+
+  test("preserves plugin hint ids and fills empty ids", () => {
+    const idPlugin: HintGeneratorPlugin = {
+      id: "ids",
+      generate: () => [
+        {
+          id: "custom-id",
+          type: HintType.ZoneCount,
+          difficulty: "easy",
+          payload: { zoneId: 0, personCount: 1 },
+        },
+        {
+          id: "",
+          type: HintType.ZoneCount,
+          difficulty: "easy",
+          payload: { zoneId: 1, personCount: 2 },
+        },
+      ],
+    };
+
+    const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [idPlugin],
+      random: () => 0,
+    });
+
+    const custom = hints.find(
+      (hint) => hint.type === HintType.ZoneCount && hint.payload.zoneId === 0,
+    );
+    const generated = hints.find(
+      (hint) => hint.type === HintType.ZoneCount && hint.payload.zoneId === 1,
+    );
+
+    expect(custom?.id).toBe("custom-id");
+    expect(generated?.id).toMatch(/^hint_\d+$/);
+  });
+
+  test("ignores invalid random values when shuffling", () => {
+    const nanHints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      random: () => Number.NaN,
+    });
+    const highHints = generateHints(zoneMap, solutionMap, obstacleMap, {
+      random: () => 1,
+    });
+
+    expect(nanHints.length).toBeGreaterThan(0);
+    expect(highHints.length).toBeGreaterThan(0);
   });
 });

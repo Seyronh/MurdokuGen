@@ -9,19 +9,7 @@ import {
   type HintGeneratorPlugin,
   HintType,
   type PersonPosition,
-} from "./hintTypes";
-
-const DEFAULT_OPTIONS: Required<
-  Pick<
-    GenerateHintsOptions,
-    "difficulty" | "includeBuiltIns" | "strictMode" | "deduplicate"
-  >
-> = {
-  difficulty: "mixed",
-  includeBuiltIns: true,
-  strictMode: false,
-  deduplicate: true,
-};
+} from "./hintTypes.js";
 
 function assertRectangularMap(
   map: number[][],
@@ -88,10 +76,12 @@ function buildContext(
       if (solutionValue === 1) {
         const person: PersonPosition = { personId, row, col, zoneId };
         persons.push(person);
-        personsByZone.set(zoneId, [
-          ...(personsByZone.get(zoneId) ?? []),
-          personId,
-        ]);
+        let zonePersons = personsByZone.get(zoneId);
+        if (!zonePersons) {
+          zonePersons = [];
+          personsByZone.set(zoneId, zonePersons);
+        }
+        zonePersons.push(personId);
         personId++;
       }
 
@@ -114,8 +104,7 @@ function buildContext(
 function shuffleInPlace<T>(items: T[], random: () => number): void {
   for (let i = items.length - 1; i > 0; i--) {
     const rawIndex = Math.floor(random() * (i + 1));
-    // c8 ignore next - defensive check: Math.floor always returns an integer in valid range
-    if (!Number.isInteger(rawIndex) || rawIndex < 0 || rawIndex > i) {
+    if (!(rawIndex >= 0 && rawIndex <= i)) {
       continue;
     }
 
@@ -135,8 +124,6 @@ function makeDirectionalHint(
 
   if (subject.col === reference.col) {
     const distance = Math.abs(subject.row - reference.row);
-    // c8 ignore next - defensive check: different persons can't have distance 0
-    if (distance === 0) return undefined;
 
     return {
       id: "",
@@ -154,8 +141,6 @@ function makeDirectionalHint(
 
   if (subject.row === reference.row) {
     const distance = Math.abs(subject.col - reference.col);
-    // c8 ignore next - defensive check: different persons can't have distance 0
-    if (distance === 0) return undefined;
 
     return {
       id: "",
@@ -192,19 +177,19 @@ function dedupeHintKey(hint: Hint): string {
   return `${hint.type}:${hint.payload.personId}:${hint.payload.referencePersonId}:${hint.payload.direction}:${hint.payload.distance}`;
 }
 
-function validateHint(context: HintGenerationContext, hint: Hint): boolean {
+function validateHint(
+  context: HintGenerationContext,
+  personsById: Map<number, PersonPosition>,
+  hint: Hint,
+): boolean {
   if (hint.type === HintType.ZoneCount) {
     const count = context.personsByZone.get(hint.payload.zoneId)?.length ?? 0;
     return count === hint.payload.personCount;
   }
 
   if (hint.type === HintType.SameZone) {
-    const personA = context.persons.find(
-      (p) => p.personId === hint.payload.personIds[0],
-    );
-    const personB = context.persons.find(
-      (p) => p.personId === hint.payload.personIds[1],
-    );
+    const personA = personsById.get(hint.payload.personIds[0]);
+    const personB = personsById.get(hint.payload.personIds[1]);
     if (!personA || !personB) return false;
     return (
       personA.zoneId === personB.zoneId &&
@@ -213,9 +198,7 @@ function validateHint(context: HintGenerationContext, hint: Hint): boolean {
   }
 
   if (hint.type === HintType.AdjacentObstacle) {
-    const person = context.persons.find(
-      (p) => p.personId === hint.payload.personId,
-    );
+    const person = personsById.get(hint.payload.personId);
     if (!person) return false;
 
     const hasDirection = (direction: Direction): boolean => {
@@ -245,12 +228,8 @@ function validateHint(context: HintGenerationContext, hint: Hint): boolean {
     );
   }
 
-  const subject = context.persons.find(
-    (p) => p.personId === hint.payload.personId,
-  );
-  const reference = context.persons.find(
-    (p) => p.personId === hint.payload.referencePersonId,
-  );
+  const subject = personsById.get(hint.payload.personId);
+  const reference = personsById.get(hint.payload.referencePersonId);
 
   if (!subject || !reference) {
     return false;
@@ -290,21 +269,13 @@ const sameZonePlugin: HintGeneratorPlugin = {
       if (personIds.length < 2) continue;
 
       for (let i = 0; i < personIds.length; i++) {
-        const personA = personIds[i];
-        // c8 ignore next - defensive check: array always has defined elements
-        if (personA === undefined) continue;
-
         for (let j = i + 1; j < personIds.length; j++) {
-          const personB = personIds[j];
-          // c8 ignore next - defensive check: array always has defined elements
-          if (personB === undefined) continue;
-
           hints.push({
             id: "",
             type: HintType.SameZone,
             difficulty: "medium",
             payload: {
-              personIds: [personA, personB],
+              personIds: [personIds[i]!, personIds[j]!],
               zoneId,
             },
           });
@@ -404,16 +375,8 @@ const cardinalRelationPlugin: HintGeneratorPlugin = {
   generate: (context) => {
     const hints: Hint[] = [];
 
-    for (let i = 0; i < context.persons.length; i++) {
-      const subject = context.persons[i];
-      // c8 ignore next - defensive check: array always has defined elements
-      if (!subject) continue;
-
-      for (let j = 0; j < context.persons.length; j++) {
-        const reference = context.persons[j];
-        // c8 ignore next - defensive check: array always has defined elements
-        if (!reference) continue;
-
+    for (const subject of context.persons) {
+      for (const reference of context.persons) {
         const hint = makeDirectionalHint(subject, reference);
         if (hint) {
           hints.push(hint);
@@ -433,55 +396,64 @@ const builtInPlugins: HintGeneratorPlugin[] = [
 ];
 
 function withIds(hints: Hint[]): Hint[] {
-  return hints.map((hint, index) => ({ ...hint, id: `hint_${index + 1}` }));
+  return hints.map((hint, index) => ({
+    ...hint,
+    id: hint.id || `hint_${index + 1}`,
+  }));
 }
 
+/**
+ * Generates validated, deduplicated and shuffled hints for a board.
+ * Throws `RangeError` for non-rectangular/empty maps and `TypeError` for invalid cell values.
+ */
 export function generateHints(
   zoneMap: number[][],
   solutionMap: number[][],
   obstacleMap: number[][],
   options: GenerateHintsOptions = {},
 ): Hint[] {
-  const mergedOptions = {
-    ...DEFAULT_OPTIONS,
-    ...options,
-  };
+  const difficulty = options.difficulty ?? "mixed";
+  const includeBuiltIns = options.includeBuiltIns ?? true;
+  const strictMode = options.strictMode ?? false;
+  const deduplicate = options.deduplicate ?? true;
+  const random = options.random ?? Math.random;
+  const { hintCount } = options;
 
   if (
-    mergedOptions.hintCount !== undefined &&
-    (!Number.isInteger(mergedOptions.hintCount) || mergedOptions.hintCount < 0)
+    hintCount !== undefined &&
+    (!Number.isInteger(hintCount) || hintCount < 0)
   ) {
     throw new TypeError("hintCount must be a non-negative integer");
   }
 
-  const random = mergedOptions.random ?? Math.random;
   const context = buildContext(zoneMap, solutionMap, obstacleMap);
+  const personsById = new Map(
+    context.persons.map((person) => [person.personId, person]),
+  );
 
   const plugins: HintGeneratorPlugin[] = [
-    ...(mergedOptions.includeBuiltIns ? builtInPlugins : []),
-    ...(mergedOptions.plugins ?? []),
+    ...(includeBuiltIns ? builtInPlugins : []),
+    ...(options.plugins ?? []),
   ];
 
   let hints = plugins.flatMap((plugin) => plugin.generate(context));
 
-  if (mergedOptions.allowedTypes && mergedOptions.allowedTypes.length > 0) {
-    const allowed = new Set(mergedOptions.allowedTypes);
+  if (options.allowedTypes !== undefined) {
+    const allowed = new Set(options.allowedTypes);
     hints = hints.filter((hint) => allowed.has(hint.type));
   }
 
-  if (mergedOptions.difficulty !== "mixed") {
-    hints = hints.filter(
-      (hint) => hint.difficulty === mergedOptions.difficulty,
-    );
+  if (difficulty !== "mixed") {
+    hints = hints.filter((hint) => hint.difficulty === difficulty);
   }
 
   const validatedHints: Hint[] = [];
 
   for (const hint of hints) {
-    const isValid = validateHint(context, hint);
+    const isValid = validateHint(context, personsById, hint);
 
     if (!isValid) {
-      if (mergedOptions.strictMode) {
+      if (strictMode) {
         throw new Error(`Invalid hint generated: ${hint.type}`);
       }
       continue;
@@ -490,7 +462,7 @@ export function generateHints(
     validatedHints.push(hint);
   }
 
-  if (mergedOptions.deduplicate) {
+  if (deduplicate) {
     const seen = new Set<string>();
     hints = validatedHints.filter((hint) => {
       const key = dedupeHintKey(hint);
@@ -507,8 +479,8 @@ export function generateHints(
 
   shuffleInPlace(hints, random);
 
-  if (mergedOptions.hintCount !== undefined) {
-    hints = hints.slice(0, mergedOptions.hintCount);
+  if (hintCount !== undefined) {
+    hints = hints.slice(0, hintCount);
   }
 
   return withIds(hints);
@@ -521,6 +493,7 @@ function defaultDirectionLabel(direction: Direction): string {
   return "west";
 }
 
+/** Renders a hint as English text using optional custom labels or a per-type template. */
 export function formatHint(
   hint: Hint,
   context: HintFormatterContext = {},

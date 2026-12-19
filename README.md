@@ -1,12 +1,12 @@
 # MurdokuGen
 
-TypeScript library to generate Murdoku boards and semantic hints.
+TypeScript library to generate Murdoku boards and semantic hints. It has no runtime dependencies and works in Node.js >= 22 with both ESM and CommonJS.
 
-It produces three aligned maps:
+A board is made of three aligned maps, each indexed `[row][column]` (so each map has `height` rows of `width` numbers):
 
-- `zoneMap`: zone id per cell (`0..n`)
-- `solutionMap`: people placement (`0` empty, `1` person)
-- `obstacleMap`: blocked cells (`0` free, `1` obstacle)
+- `zoneMap`: zone id per cell (`0` to `zonesCount - 1`).
+- `solutionMap`: `1` where a person is placed, `0` otherwise.
+- `obstacleMap`: `1` for blocked cells (people and obstacles), `0` for free cells.
 
 ## Installation
 
@@ -14,49 +14,85 @@ It produces three aligned maps:
 npm install murdokugen
 ```
 
-## Quick Start
+## Quick start
 
 ```ts
 import generateMurdoku from "murdokugen";
 
-const width = 6;
-const height = 6;
-const zonesCount = 4;
-const obstaclesCount = 8;
+const { zoneMap, solutionMap, obstacleMap } = generateMurdoku(6, 6, 6, 3);
 
-const { zoneMap, solutionMap, obstacleMap } = generateMurdoku(
-  width,
-  height,
-  zonesCount,
-  obstaclesCount,
-);
-
-console.log(zoneMap, solutionMap, obstacleMap);
+console.log(zoneMap);
+console.log(solutionMap);
+console.log(obstacleMap);
 ```
+
+Example output (boards are random):
+
+```txt
+zoneMap
+[
+  [2, 2, 1, 1, 1, 1],
+  [2, 2, 1, 4, 5, 1],
+  [2, 3, 4, 4, 5, 1],
+  [2, 3, 5, 5, 5, 0],
+  [3, 3, 0, 0, 0, 0],
+  [3, 3, 0, 0, 0, 0],
+]
+
+solutionMap
+[
+  [1, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 1],
+  [0, 0, 0, 1, 0, 0],
+  [0, 0, 0, 0, 1, 0],
+  [0, 0, 1, 0, 0, 0],
+  [0, 1, 0, 0, 0, 0],
+]
+
+obstacleMap
+[
+  [1, 0, 0, 0, 0, 1],
+  [0, 0, 0, 0, 0, 1],
+  [0, 0, 0, 1, 0, 0],
+  [0, 0, 1, 1, 1, 0],
+  [0, 0, 1, 0, 0, 0],
+  [0, 1, 0, 0, 0, 0],
+]
+```
+
+## Guarantees
+
+For valid inputs, `generateMurdoku` guarantees:
+
+- Zones are contiguous (edge-adjacent cells with the same zone id) and each zone has at least 3 cells. At most 10,000 cells (`width * height`) are allowed per board.
+- `solutionMap` places `min(width, height)` people, with at most one person per row and per column.
+- Every person cell is marked `1` in `obstacleMap`, plus exactly `obstaclesCount` extra obstacles on cells free in `solutionMap`.
+- Each zone keeps at least 2 cells that are free in both `solutionMap` and `obstacleMap` whenever it starts with at least 2 free cells. Zones with fewer than 2 free solution cells receive no extra obstacles.
+- `obstaclesCount` cannot exceed the total allowed budget, `Σ max(0, zoneFreeCells - 2)`.
 
 ## API
 
 ### `generateMurdoku(width, height, zonesCount, obstaclesCount)`
 
-Returns:
+Default export. Returns `{ zoneMap, solutionMap, obstacleMap }`, each `number[height][width]`.
 
-```ts
-{
-  zoneMap: number[][];
-  solutionMap: number[][];
-  obstacleMap: number[][];
-}
-```
+| Argument | Meaning |
+| --- | --- |
+| `width`, `height` | Board dimensions; positive integers with `width * height <= 10000` |
+| `zonesCount` | Positive integer count of contiguous zones, each at least 3 cells |
+| `obstaclesCount` | Non-negative integer number of extra obstacles |
 
-Behavior summary:
+### Errors
 
-- `solutionMap` places `min(width, height)` people (`1`s), with at most one person per row and per column.
-- `obstacleMap` always keeps people cells blocked (`1`) and adds extra obstacles respecting zone limits.
-- Zone generation enforces contiguous zones and validates impossible inputs.
+- `TypeError` when `width`, `height`, `zonesCount`, `minRoomSize`, `obstaclesCount`, or `hintCount` is not an integer, or when `obstaclesCount`/`hintCount` is negative.
+- `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
+- `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
+- `Error("could not generate rooms with the requested constraints")` if `Math.random` is replaced with a source returning invalid values during zone generation.
+- `Error("could not place obstacles without breaking zone limits")` if `Math.random` returns invalid values during obstacle placement.
 
-## Hint System
+## Hints
 
-The library can generate language-agnostic hints and then format them with your own labels/templates.
+`generateHints` produces language-agnostic, validated hints. `formatHint` renders a hint with English defaults or custom labels/templates.
 
 ```ts
 import generateMurdoku, {
@@ -67,22 +103,20 @@ import generateMurdoku, {
   type HintGeneratorPlugin,
 } from "murdokugen";
 
-const { zoneMap, solutionMap, obstacleMap } = generateMurdoku(6, 6, 4, 6);
+const { zoneMap, solutionMap, obstacleMap } = generateMurdoku(6, 6, 6, 3);
 
 const customHintPlugin: HintGeneratorPlugin = {
   id: "custom-zone-focus",
   generate: (context) => {
-    const zoneZeroCount = context.personsByZone.get(0)?.length ?? 0;
+    const zoneId = 0;
+    const personCount = context.personsByZone.get(zoneId)?.length ?? 0;
 
     return [
       {
-        id: "",
+        id: "custom-hint",
         type: HintType.ZoneCount,
         difficulty: "easy",
-        payload: {
-          zoneId: 0,
-          personCount: zoneZeroCount,
-        },
+        payload: { zoneId, personCount },
       },
     ];
   },
@@ -91,15 +125,8 @@ const customHintPlugin: HintGeneratorPlugin = {
 const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
   hintCount: 8,
   plugins: [customHintPlugin],
-  allowedTypes: [
-    HintType.SameZone,
-    HintType.ZoneCount,
-    HintType.AdjacentObstacle,
-    HintType.CardinalRelation,
-  ],
-  difficulty: "mixed",
   includeBuiltIns: true,
-  deduplicate: true,
+  deduplicate: false,
   strictMode: false,
 });
 
@@ -107,55 +134,121 @@ for (const hint of hints) {
   const text = formatHint(hint, {
     personLabel: (personId) => `Person ${personId}`,
     zoneLabel: (zoneId) => `Zone ${zoneId}`,
-    directionLabel: (direction) => {
-      if (direction === Direction.North) return "north";
-      if (direction === Direction.South) return "south";
-      if (direction === Direction.East) return "east";
-      return "west";
-    },
+    directionLabel: (direction) =>
+      direction === Direction.North
+        ? "north"
+        : direction === Direction.South
+          ? "south"
+          : direction === Direction.East
+            ? "east"
+            : "west",
   });
 
   console.log(hint.id, text);
 }
 ```
 
-### Built-in hint types
+The plugin above returns a `ZoneCount` hint whose `personCount` matches the board, so it passes validation. Its non-empty hint `id` (`"custom-hint"`) is preserved; hints with an empty `id` receive `hint_<index>` based on their final returned position.
 
-- `HintType.SameZone`
-- `HintType.ZoneCount`
-- `HintType.AdjacentObstacle`
-- `HintType.CardinalRelation`
+### Built-in hint types and difficulties
 
-### `generateHints(..., options)`
+| `HintType` | Value | Built-in difficulty | Meaning |
+| --- | --- | --- | --- |
+| `SameZone` | `"same_zone"` | `"medium"` | Two people share a zone |
+| `ZoneCount` | `"zone_count"` | `"easy"` | Number of people in a zone |
+| `AdjacentObstacle` | `"adjacent_obstacle"` | `"medium"` | A person has obstacles in listed adjacent directions |
+| `CardinalRelation` | `"cardinal_relation"` | `"hard"` | A person is in a cardinal direction at a given distance from another person |
 
-Options:
+`HintDifficulty` is `"easy" | "medium" | "hard"`; `difficulty: "mixed"` (the default) applies no difficulty filter.
 
-- `hintCount?: number`
-- `allowedTypes?: HintType[]`
-- `difficulty?: "easy" | "medium" | "hard" | "mixed"`
-- `includeBuiltIns?: boolean` (default `true`)
-- `plugins?: HintGeneratorPlugin[]`
-- `strictMode?: boolean` (default `false`)
-- `deduplicate?: boolean` (default `true`)
-- `random?: () => number`
+### `generateHints(zoneMap, solutionMap, obstacleMap, options?)`
 
-### `formatHint(hint, context)`
+Options (each default applies only when the option is `undefined`, so explicit `false`, `0`, or `[]` are respected):
 
-Formatting context:
+| Option | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `hintCount` | `number` | unlimited | Maximum hints returned after shuffling; must be a non-negative integer |
+| `allowedTypes` | `HintType[]` | all types | Keep only listed types; an empty array returns no hints |
+| `difficulty` | `"easy" \| "medium" \| "hard" \| "mixed"` | `"mixed"` | Keep only hints with that difficulty; `"mixed"` keeps all |
+| `includeBuiltIns` | `boolean` | `true` | Run the four built-in plugins |
+| `plugins` | `HintGeneratorPlugin[]` | `[]` | Extra plugins, run after built-ins in order |
+| `strictMode` | `boolean` | `false` | Invalid hints are dropped by default; `true` throws `Error("Invalid hint generated: <type>")` |
+| `deduplicate` | `boolean` | `true` | Remove duplicate valid hints using a key that ignores `id` |
+| `random` | `() => number` | `Math.random` | Random source for the final hint shuffle |
 
-- `personLabel?: (personId: number) => string`
-- `zoneLabel?: (zoneId: number) => string`
-- `directionLabel?: (direction: Direction) => string`
-- `templates?: Partial<Record<HintType, (hint: Hint) => string>>`
+Pipeline: resolve options, validate `hintCount`, build context from maps, run plugins (built-ins then custom), filter by `allowedTypes`, filter by `difficulty`, validate, deduplicate, shuffle, slice to `hintCount`, and assign ids.
+
+### Validation rules
+
+- `ZoneCount`: `personCount` equals the actual number of people in `zoneId`.
+- `SameZone`: both people exist, are in `zoneId`, and share that zone.
+- `AdjacentObstacle`: the person exists, `directions` is non-empty, and every listed direction has an obstacle at the matching adjacent coordinate.
+- `CardinalRelation`: both people exist and the reference person is in the given direction at the given distance.
+
+### `formatHint(hint, context?)`
+
+Default output examples:
+
+- `SameZone`: `"Person 1 and Person 2 are in Zone 0"`
+- `ZoneCount`: `"Zone 0 has 2 people"` (uses the literal `people` regardless of count)
+- `AdjacentObstacle`: `"Person 1 is adjacent to an obstacle (north, east)"`
+- `CardinalRelation`: `"Person 1 is south of Person 2"`
+
+Formatter context:
+
+- `personLabel?: (personId: number) => string` (default `Person ${id}`)
+- `zoneLabel?: (zoneId: number) => string` (default `Zone ${id}`)
+- `directionLabel?: (direction: Direction) => string` (defaults to lowercase English)
+- `templates?: Partial<Record<HintType, (hint: Hint) => string>>` — a template for a hint type completely overrides the default sentence for that type.
+
+### Plugin interface and types
+
+```ts
+import type {
+  GenerateHintsOptions,
+  Hint,
+  HintCoordinate,
+  HintDifficulty,
+  HintFormatterContext,
+  HintGenerationContext,
+  HintGeneratorPlugin,
+  PersonPosition,
+} from "murdokugen";
+```
+
+A plugin is `{ id: string; generate: (context: HintGenerationContext) => Hint[] }`.
+
+`HintGenerationContext` contains `zoneMap`, `solutionMap`, `obstacleMap`, `persons` (`PersonPosition[]` with one-based `personId`, `row`, `col`, `zoneId`), `personsByZone` (`Map<number, number[]>`), and `obstaclePositions` (`HintCoordinate[]` for every cell whose `obstacleMap` value is `1`, including person cells).
+
+`Hint` is a union of four hint shapes, all sharing `id`, `type`, `difficulty`, and optional `tags`; `type` selects the payload fields.
+
+## TypeScript imports and module formats
+
+```ts
+// ESM / TypeScript
+import generateMurdoku, { generateHints, formatHint, HintType } from "murdokugen";
+import type { Hint, HintGeneratorPlugin } from "murdokugen";
+
+// CommonJS
+const { default: generateMurdoku, generateHints, formatHint, HintType } = require("murdokugen");
+```
+
+`package.json` exposes `types`, `import`, `require`, and `default` conditions, so TypeScript resolves declarations automatically for both module systems.
 
 ## Development
 
+Requires Node.js >= 22 and pnpm 10.
+
 ```bash
-npm run build
-npm test
-npm run test:coverage
+pnpm install
+pnpm run typecheck
+pnpm test
+pnpm run test:coverage
+pnpm run build
 ```
+
+Coverage thresholds are 100% for statements, branches, functions, and lines. Commits must follow Conventional Commits (enforced by commitlint); see [CONTRIBUTING.md](CONTRIBUTING.md) for commit and release guidelines, and [docs/decisions](docs/decisions/) for architecture decisions. `CHANGELOG.md` is generated automatically by release-please.
 
 ## License
 
-ISC
+[AGPL-3.0](LICENSE)

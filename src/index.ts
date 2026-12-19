@@ -1,8 +1,19 @@
-import obstaclesGenerator from "./obstaclesGenerator";
-import { formatHint, generateHints } from "./hintsGenerator";
-import solutionGenerator from "./solutionGenerator";
-import zoneGenerator from "./zoneGenerator";
+import obstaclesGenerator from "./obstaclesGenerator.js";
+import { formatHint, generateHints } from "./hintsGenerator.js";
+import solutionGenerator from "./solutionGenerator.js";
+import zoneGenerator from "./zoneGenerator.js";
 
+/**
+ * Generates a Murdoku board: contiguous zones, one person per used row/col,
+ * and obstacles that keep free cells available in each zone.
+ *
+ * @param width Board width in cells; `width * height` must not exceed 10000.
+ * @param height Board height in cells.
+ * @param zonesCount Number of contiguous zones, each at least 3 cells.
+ * @param obstaclesCount Non-negative integer number of extra obstacles.
+ * @throws TypeError When any argument is not an integer.
+ * @throws RangeError When dimensions are not positive or constraints are impossible.
+ */
 function generateMurdoku(
   width: number,
   height: number,
@@ -28,4 +39,4 @@ export {
   type HintGenerationContext,
   type HintGeneratorPlugin,
   type PersonPosition,
-} from "./hintTypes";
+} from "./hintTypes.js";

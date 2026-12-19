@@ -1,6 +1,37 @@
 import { describe, expect, test, vi } from "vitest";
 import solutionGenerator from "../src/solutionGenerator";
 
+function expectValidSolution(
+  board: number[][],
+  width: number,
+  height: number,
+): void {
+  expect(board).toHaveLength(height);
+
+  let totalPersons = 0;
+  const colPersons = Array<number>(width).fill(0);
+
+  for (let row = 0; row < height; row++) {
+    expect(board[row]).toHaveLength(width);
+    let rowPersons = 0;
+
+    for (let col = 0; col < width; col++) {
+      const cell = board[row]![col]!;
+      expect([0, 1]).toContain(cell);
+      rowPersons += cell;
+      colPersons[col] = (colPersons[col] ?? 0) + cell;
+    }
+
+    expect(rowPersons).toBeLessThanOrEqual(1);
+    totalPersons += rowPersons;
+  }
+
+  expect(totalPersons).toBe(Math.min(width, height));
+  for (const colPersonsCount of colPersons) {
+    expect(colPersonsCount).toBeLessThanOrEqual(1);
+  }
+}
+
 describe("solutionGenerator", () => {
   test("throws when width/height are not integers", () => {
     expect(() => solutionGenerator(3.5, 4)).toThrow(TypeError);
@@ -13,42 +44,19 @@ describe("solutionGenerator", () => {
   });
 
   test("creates a board with one person per used row/col", () => {
-    const width = 7;
-    const height = 5;
-    const board = solutionGenerator(width, height);
-
-    expect(board).toHaveLength(height);
-    for (const row of board) {
-      expect(row).toHaveLength(width);
-      for (const cell of row) {
-        expect([0, 1]).toContain(cell);
-      }
-    }
-
-    const persons = Math.min(width, height);
-    const totalPersons = board.flat().reduce((sum, cell) => sum + cell, 0);
-    expect(totalPersons).toBe(persons);
-
-    for (const row of board) {
-      const rowPersons = row.reduce((sum, cell) => sum + cell, 0);
-      expect(rowPersons).toBeLessThanOrEqual(1);
-    }
-
-    for (let col = 0; col < width; col++) {
-      let colPersons = 0;
-      for (let row = 0; row < height; row++) {
-        colPersons += board[row]![col]!;
-      }
-      expect(colPersons).toBeLessThanOrEqual(1);
-    }
+    expectValidSolution(solutionGenerator(7, 5), 7, 5);
+    expectValidSolution(solutionGenerator(5, 7), 5, 7);
+    expectValidSolution(solutionGenerator(3, 3), 3, 3);
+    expectValidSolution(solutionGenerator(1, 4), 1, 4);
+    expectValidSolution(solutionGenerator(4, 1), 4, 1);
   });
 
-  test("throws when randomness prevents a valid permutation", () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(Number.NaN);
+  test("stays valid with extreme random values", () => {
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    expectValidSolution(solutionGenerator(3, 3), 3, 3);
 
-    expect(() => solutionGenerator(3, 3)).toThrow(
-      "No solution found for the given width, height and persons",
-    );
+    randomSpy.mockReturnValue(0.9999999);
+    expectValidSolution(solutionGenerator(3, 3), 3, 3);
 
     randomSpy.mockRestore();
   });

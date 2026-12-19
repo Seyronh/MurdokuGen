@@ -7,16 +7,27 @@
   "types": "dist/types/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/types/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js",
-      "types": "./dist/types/index.d.ts"
+      "default": "./dist/esm/index.js"
     }
   },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "build:types": "tsc -p tsconfig.build.json --declaration --declarationMap --emitDeclarationOnly --outDir dist/types",
+    "build:types": "tsc -p tsconfig.build.json --declaration --emitDeclarationOnly --outDir dist/types",
     "build:cjs": "tsc -p tsconfig.cjs.json",
     "build:esm": "tsc -p tsconfig.esm.json",
-    "build": "npm run build:types && npm run build:cjs && npm run build:esm",
+    "build": "npm run build:types && npm run build:cjs && npm run build:esm && node scripts/write-package-types.mjs",
+    "prepare": "husky",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "prepublishOnly": "npm run build && npm test",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
@@ -25,7 +36,7 @@
     "typescript",
     "murdoku",
     "sudoku",
-    "mistery"
+    "mystery"
   ],
   "repository": {
     "type": "git",
@@ -38,8 +49,10 @@
   "license": "AGPL-3.0",
   "packageManager": "pnpm@10.33.0",
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@vitest/coverage-v8": "^4.1.5",
+    "husky": "^9.1.7",
     "typescript": "^6.0.2",
     "vitest": "^4.1.5"
   }
