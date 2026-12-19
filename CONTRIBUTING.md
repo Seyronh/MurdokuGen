@@ -49,7 +49,7 @@ On npmjs.com, open the package settings, add a GitHub Actions trusted publisher 
 - Repository: `MurdokuGen`
 - Workflow filename: `publish.yml`
 
-The publish job runs lint, tests, and build with Bun 1.5.0, then uses Node.js 24's npm CLI (required for trusted publishing) to publish. Do not add an `NPM_TOKEN` secret.
+The publish job runs lint, tests, and build with Bun 1.5.0, then uses Node.js 26's npm CLI (required for trusted publishing) to publish. Do not add an `NPM_TOKEN` secret.
 
 ## Continuous integration
 
