@@ -39,7 +39,7 @@ Commitlint enforces this through a Husky `commit-msg` hook (installed by `bun in
 
 ## Releases and publishing
 
-Releases, `CHANGELOG.md`, and npm publishing are automated by `.github/workflows/publish.yml`. On every push to `main`, the release-please job opens or updates a release pull request with the version bump and generated changelog based on Conventional Commits. Merging that pull request creates the GitHub release and `vX.Y.Z` tag in the same workflow run; the `publish` job then checks out that tag, runs coverage and build, and publishes to npm using trusted publishing (OIDC) with provenance. No npm token secret is needed.
+Releases and npm publishing are automated by `.github/workflows/publish.yml`. Work lands on `development` and is promoted with a manual pull request into `main`. When `development` is merged into `main`, semantic-release reads the Conventional Commits since the last `vX.Y.Z` tag, creates the GitHub release with its changelog and the `vX.Y.Z` tag, and publishes to npm using trusted publishing (OIDC) with provenance. The [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog. No npm token secret is needed.
 
 ### One-time npm trusted publisher setup
 
