@@ -2,5 +2,6 @@ version: 2
 updates:
   - package-ecosystem: bun
     directory: /
+    target-branch: development
     schedule:
       interval: weekly
