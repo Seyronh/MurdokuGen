@@ -2,21 +2,6 @@ import { describe, expect, spyOn, test } from "bun:test";
 import obstaclesGenerator from "../src/obstaclesGenerator";
 
 describe("obstaclesGenerator", () => {
-  test("throws when obstaclesCount is not a non-negative integer", () => {
-    const zoneMap = [[0, 0]];
-    const solutionMap = [[0, 0]];
-
-    expect(() => obstaclesGenerator(zoneMap, solutionMap, 1.5)).toThrow(
-      TypeError,
-    );
-    expect(() => obstaclesGenerator(zoneMap, solutionMap, -1)).toThrow(
-      TypeError,
-    );
-    expect(() => obstaclesGenerator(zoneMap, solutionMap, Number.NaN)).toThrow(
-      TypeError,
-    );
-  });
-
   test("throws when maps have different heights", () => {
     const zoneMap = [[0, 0]];
     const solutionMap = [

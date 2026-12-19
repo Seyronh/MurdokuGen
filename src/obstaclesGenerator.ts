@@ -1,10 +1,12 @@
+import { sampleIndex } from "./random.js";
+
 const PLACEMENT_ERROR =
   "could not place obstacles without breaking zone limits";
 
-function shuffleInPlace<T>(items: T[]): void {
+function shuffleInPlace<T>(items: T[], random: () => number): void {
   for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    if (!(j >= 0 && j <= i)) {
+    const j = sampleIndex(i + 1, random);
+    if (j === undefined) {
       throw new Error(PLACEMENT_ERROR);
     }
 
@@ -18,11 +20,8 @@ function obstaclesGenerator(
   zoneMap: number[][],
   solutionMap: number[][],
   obstaclesCount: number,
+  random: () => number = Math.random,
 ): number[][] {
-  if (!Number.isInteger(obstaclesCount) || obstaclesCount < 0) {
-    throw new TypeError("obstaclesCount must be a non-negative integer");
-  }
-
   const obstacleMap = solutionMap.map((row) =>
     row.map((cell) => (cell === 0 ? 0 : 1)),
   );
@@ -60,7 +59,7 @@ function obstaclesGenerator(
     );
   }
 
-  shuffleInPlace(freeCells);
+  shuffleInPlace(freeCells, random);
 
   let cursor = 0;
   for (let i = 0; i < obstaclesCount; i++) {

@@ -1,15 +1,21 @@
-const MAX_CELLS = 10_000;
+import { MIN_ZONE_SIZE } from "./boardValidator.js";
+import { sampleIndex } from "./random.js";
+
 const RANDOM_ERROR = "could not generate rooms with the requested constraints";
 
-function pickRandomIndex(length: number): number {
-  const value = Math.floor(Math.random() * length);
-  if (!(value >= 0 && value < length)) {
+function pickRandomIndex(length: number, random: () => number): number {
+  const value = sampleIndex(length, random);
+  if (value === undefined) {
     throw new Error(RANDOM_ERROR);
   }
   return value;
 }
 
-function buildHamiltonianPath(width: number, height: number): number[] {
+function buildHamiltonianPath(
+  width: number,
+  height: number,
+  random: () => number,
+): number[] {
   const totalCells = width * height;
   const path: number[] = [];
 
@@ -23,7 +29,7 @@ function buildHamiltonianPath(width: number, height: number): number[] {
   // Backbite walk: move an endpoint to a random neighbor and reverse the displaced segment.
   const steps = totalCells * 6;
   for (let step = 0; step < steps; step++) {
-    const atTail = pickRandomIndex(2) === 0;
+    const atTail = pickRandomIndex(2, random) === 0;
     const endpoint = atTail ? path[totalCells - 1]! : path[0]!;
     const adjacent = atTail ? path[totalCells - 2] : path[1];
     const x = endpoint % width;
@@ -38,7 +44,7 @@ function buildHamiltonianPath(width: number, height: number): number[] {
     const candidates = neighbors.filter((cell) => cell !== adjacent);
     if (candidates.length === 0) continue;
 
-    const target = candidates[pickRandomIndex(candidates.length)]!;
+    const target = candidates[pickRandomIndex(candidates.length, random)]!;
     const index = path.indexOf(target);
 
     if (atTail) {
@@ -71,40 +77,12 @@ function zoneGenerator(
   width: number,
   height: number,
   rooms: number,
-  minRoomSize = 3,
+  minRoomSize = MIN_ZONE_SIZE,
+  random: () => number = Math.random,
 ): number[][] {
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    !Number.isInteger(rooms) ||
-    !Number.isInteger(minRoomSize)
-  ) {
-    throw new TypeError(
-      "width, height, rooms and minRoomSize must be integers",
-    );
-  }
-
-  if (width <= 0 || height <= 0 || rooms <= 0 || minRoomSize <= 0) {
-    return [];
-  }
-
   const totalCells = width * height;
 
-  if (totalCells > MAX_CELLS) {
-    throw new RangeError(`width * height cannot exceed ${MAX_CELLS} cells`);
-  }
-
-  if (rooms > totalCells) {
-    throw new RangeError("rooms cannot be greater than width * height");
-  }
-
-  if (rooms * minRoomSize > totalCells) {
-    throw new RangeError(
-      "rooms * minimum room size cannot be greater than width * height",
-    );
-  }
-
-  const path = buildHamiltonianPath(width, height);
+  const path = buildHamiltonianPath(width, height, random);
   const map = Array.from({ length: height }, () => Array<number>(width).fill(-1));
 
   let position = 0;
@@ -116,7 +94,7 @@ function zoneGenerator(
     const size =
       roomsLeft === 0
         ? remaining
-        : minRoomSize + pickRandomIndex(maxSize - minRoomSize + 1);
+        : minRoomSize + pickRandomIndex(maxSize - minRoomSize + 1, random);
 
     for (let i = 0; i < size; i++) {
       const cellIndex = path[position]!;

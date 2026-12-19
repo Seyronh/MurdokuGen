@@ -70,27 +70,6 @@ function expectValidZones(
 }
 
 describe("zoneGenerator", () => {
-  test("throws when arguments are not integers", () => {
-    expect(() => zoneGenerator(4.2, 4, 3)).toThrow(TypeError);
-    expect(() => zoneGenerator(4, 4, Number.NaN)).toThrow(TypeError);
-  });
-
-  test("returns an empty map when any numeric argument is <= 0", () => {
-    expect(zoneGenerator(0, 4, 3)).toEqual([]);
-    expect(zoneGenerator(4, -1, 3)).toEqual([]);
-    expect(zoneGenerator(4, 4, 0)).toEqual([]);
-    expect(zoneGenerator(4, 4, 2, 0)).toEqual([]);
-  });
-
-  test("throws when room constraints are impossible", () => {
-    expect(() => zoneGenerator(2, 2, 5)).toThrow(RangeError);
-    expect(() => zoneGenerator(3, 3, 4, 3)).toThrow(RangeError);
-  });
-
-  test("throws when the board exceeds the maximum number of cells", () => {
-    expect(() => zoneGenerator(101, 100, 1)).toThrow(RangeError);
-  });
-
   test("generates contiguous zones with valid room ids", () => {
     expectValidZones(zoneGenerator(6, 5, 4, 3), 6, 5, 4, 3);
     expectValidZones(zoneGenerator(4, 4, 1), 4, 4, 1, 3);

@@ -33,22 +33,18 @@ function expectValidSolution(
 }
 
 describe("solutionGenerator", () => {
-  test("throws when width/height are not integers", () => {
-    expect(() => solutionGenerator(3.5, 4)).toThrow(TypeError);
-    expect(() => solutionGenerator(3, Number.NaN)).toThrow(TypeError);
-  });
-
-  test("throws when width/height are not positive", () => {
-    expect(() => solutionGenerator(0, 4)).toThrow(RangeError);
-    expect(() => solutionGenerator(4, -1)).toThrow(RangeError);
-  });
-
   test("creates a board with one person per used row/col", () => {
     expectValidSolution(solutionGenerator(7, 5), 7, 5);
     expectValidSolution(solutionGenerator(5, 7), 5, 7);
     expectValidSolution(solutionGenerator(3, 3), 3, 3);
     expectValidSolution(solutionGenerator(1, 4), 1, 4);
     expectValidSolution(solutionGenerator(4, 1), 4, 1);
+  });
+
+  test("throws when the random source returns an out-of-range index", () => {
+    expect(() => solutionGenerator(3, 3, () => 1)).toThrow(
+      "could not generate solution with the requested constraints",
+    );
   });
 
   test("stays valid with extreme random values", () => {
