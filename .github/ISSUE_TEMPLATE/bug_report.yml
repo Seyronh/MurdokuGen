@@ -1,0 +1,48 @@
+name: Bug report
+description: Report something that is not working as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security vulnerabilities, please use [private vulnerability reporting](https://github.com/Seyronh/MurdokuGen/security/advisories/new) instead of opening a public issue.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can we reproduce it?
+      description: Include a minimal code snippet with the input values and random source if relevant.
+      render: typescript
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MurdokuGen version
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime
+      description: Node.js, Bun, or browser version, if relevant.
+      placeholder: "Node.js 22.12.0"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: On your own time, no need to fill this in.
