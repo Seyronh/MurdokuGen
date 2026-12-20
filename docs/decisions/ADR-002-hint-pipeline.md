@@ -19,6 +19,7 @@ Pipeline:
    - `SameZone`: both people exist, are distinct, are in `zoneId`, and share that zone.
    - `AdjacentObstacle`: the person exists; `directions` is non-empty, has no duplicates, and every entry is an own key of the eight `Direction` offsets (inherited prototype keys are rejected); each target cell is inside the board and has `obstacleMap === 1`; and `obstaclePositions` matches the expected adjacent obstacle cells exactly (same length, no missing, duplicate, or extra positions).
    - `CardinalRelation`: both people exist and are distinct, and the reference person is in the given cardinal or diagonal direction at the given distance (the larger of the row and column differences).
+   - Unknown `HintType` values are invalid.
    - Validation uses a `Map<personId, PersonPosition>` so lookups are constant time instead of scanning the person list.
    - Invalid hints are dropped when `strictMode` is `false` (default); when `true`, generation throws `Error("Invalid hint generated: <type>")`.
 7. **Deduplicate** when `deduplicate` is `true` (default), using a type-specific key that ignores `id`. Cardinal relations are canonicalized by person id order, so mirrored pairs such as "A north of B" and "B south of A" collapse into one hint.

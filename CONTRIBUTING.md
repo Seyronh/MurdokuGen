@@ -23,6 +23,7 @@ bun install
 | `bun run test:coverage` | Run tests and enforce 100% line/function coverage thresholds |
 | `bun run test:aot` | Compile and run tests ahead of time with `bun test --aot` |
 | `bun run build` | Emit types, CommonJS, and ESM builds into `dist/` |
+| `bun run release` | Run the local semantic-release script (dry-run outside CI) |
 
 ## Guidelines
 
@@ -39,7 +40,7 @@ Commitlint enforces this through a Husky `commit-msg` hook (installed by `bun in
 
 ## Releases and publishing
 
-Releases and npm publishing are automated by `.github/workflows/publish.yml`. Work lands on `development` and is promoted with a manual pull request into `main`. When `development` is merged into `main`, semantic-release reads the Conventional Commits since the last `vX.Y.Z` tag, creates the GitHub release with its changelog and the `vX.Y.Z` tag, and publishes to npm using trusted publishing (OIDC) with provenance. The [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog. No npm token secret is needed.
+Releases and npm publishing are automated by `.github/workflows/publish.yml`. Work lands on `development` and is promoted with a manual pull request into `main`. When `development` is merged into `main`, semantic-release reads the Conventional Commits since the last `vX.Y.Z` tag, creates the GitHub release with its changelog and the `vX.Y.Z` tag, and publishes to npm using trusted publishing (OIDC) with provenance. The release job runs `scripts/release.mjs` via `@semantic-release/core`; `@semantic-release/exec` bumps `package.json` with `npm version` in its prepare step and runs `npm publish` in its publish step. The [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog. No npm token secret is needed.
 
 ### One-time npm trusted publisher setup
 

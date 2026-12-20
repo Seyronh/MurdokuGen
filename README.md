@@ -214,8 +214,9 @@ Pipeline: resolve options, validate `hintCount`, build context from maps, run pl
 
 - `ZoneCount`: `personCount` equals the actual number of people in `zoneId`.
 - `SameZone`: both people exist and are distinct, are in `zoneId`, and share that zone.
-- `AdjacentObstacle`: the person exists, `directions` is non-empty with no duplicates and only `Direction` values, every listed direction points inside the board to a cell with `obstacleMap === 1`, and `obstaclePositions` exactly matches the listed adjacent obstacle cells (no duplicates, missing, or extra positions).
+- `AdjacentObstacle`: the person exists, `directions` is non-empty with no duplicates and only own `Direction` values, every listed direction points inside the board to a cell with `obstacleMap === 1`, and `obstaclePositions` exactly matches the listed adjacent obstacle cells (no duplicates, missing, or extra positions).
 - `CardinalRelation`: both people exist, are distinct, and the reference person is in the given cardinal or diagonal direction at the given distance. The distance is the larger of the row and column differences.
+- Unknown hint types are invalid: they are dropped by default and throw in `strictMode`.
 
 ### `formatHint(hint, context?)`
 
@@ -231,7 +232,9 @@ Formatter context:
 - `personLabel?: (personId: number) => string` (default `Person ${id}`)
 - `zoneLabel?: (zoneId: number) => string` (default `Zone ${id}`)
 - `directionLabel?: (direction: Direction) => string` (defaults to lowercase English)
-- `templates?: Partial<Record<HintType, (hint: Hint) => string>>` — a template for a hint type completely overrides the default sentence for that type.
+- `templates?: Partial<Record<HintType, (hint: Hint) => string>>` — a template for a hint type completely overrides the default sentence for that type. Only own template keys are read; inherited prototype properties are ignored.
+
+`formatHint` returns plain text and does not HTML-escape labels, templates, or output. Escape the result before inserting it into HTML. It throws `TypeError` for unknown hint types.
 
 ### Plugin interface and types
 
@@ -281,7 +284,7 @@ bun run test:coverage
 bun run build
 ```
 
-`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. Releases are automated by semantic-release, and the [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog.
+`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. Releases are automated by semantic-release, and the [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog. Report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -642,6 +642,60 @@ describe("generateHints", () => {
     expect(text).toBe("Custom template");
   });
 
+  test("ignores templates inherited from a prototype", () => {
+    const hint: Hint = {
+      id: "hint_1",
+      type: HintType.SameZone,
+      difficulty: "medium",
+      payload: { personIds: [1, 2], zoneId: 0 },
+    };
+    const templates = Object.create({
+      [HintType.SameZone]: () => "Inherited template",
+    }) as Partial<Record<HintType, (hint: Hint) => string>>;
+
+    expect(formatHint(hint, { templates })).toBe(
+      "Person 1 and Person 2 are in Zone 0",
+    );
+  });
+
+  test("rejects hints with unknown types", () => {
+    const unknownHint = {
+      id: "",
+      type: "unknown",
+      difficulty: "hard",
+      payload: {
+        personId: 1,
+        referencePersonId: 2,
+        direction: Direction.West,
+        distance: 2,
+      },
+    } as unknown as Hint;
+
+    const plugin: HintGeneratorPlugin = {
+      id: "unknown-type",
+      generate: () => [unknownHint],
+    };
+
+    const relaxed = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [plugin],
+      strictMode: false,
+    });
+    expect(relaxed).toEqual([]);
+
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        includeBuiltIns: false,
+        plugins: [plugin],
+        strictMode: true,
+      }),
+    ).toThrow("Invalid hint generated: unknown");
+
+    expect(() => formatHint(unknownHint)).toThrow(
+      "Unknown hint type: unknown",
+    );
+  });
+
   // Options and filtering tests
   test("handles hintCount of 0", () => {
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {

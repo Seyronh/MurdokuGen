@@ -12,6 +12,8 @@ import {
 } from "./hintTypes.js";
 import { shuffleInPlace } from "./random.js";
 
+const KNOWN_HINT_TYPES = new Set<string>(Object.values(HintType));
+
 function assertRectangularMap(
   map: number[][],
   expectedHeight: number,
@@ -211,6 +213,10 @@ function validateHint(
   personsById: Map<number, PersonPosition>,
   hint: Hint,
 ): boolean {
+  if (!KNOWN_HINT_TYPES.has(hint.type)) {
+    return false;
+  }
+
   if (hint.type === HintType.ZoneCount) {
     const count = context.personsByZone.get(hint.payload.zoneId)?.length ?? 0;
     return count === hint.payload.personCount;
@@ -520,14 +526,28 @@ function defaultDirectionLabel(direction: Direction): string {
   return "northwest";
 }
 
-/** Renders a hint as English text using optional custom labels or a per-type template. */
+/**
+ * Renders a hint as English plain text using optional custom labels or a per-type template.
+ * The output is not HTML-escaped; escape it before inserting into HTML.
+ * @throws TypeError when `hint.type` is not a known `HintType`.
+ */
 export function formatHint(
   hint: Hint,
   context: HintFormatterContext = {},
 ): string {
-  const template = context.templates?.[hint.type];
-  if (template) {
-    return template(hint);
+  if (!KNOWN_HINT_TYPES.has(hint.type)) {
+    throw new TypeError(`Unknown hint type: ${hint.type}`);
+  }
+
+  const templates = context.templates;
+  if (
+    templates &&
+    Object.prototype.hasOwnProperty.call(templates, hint.type)
+  ) {
+    const template = templates[hint.type];
+    if (template) {
+      return template(hint);
+    }
   }
 
   const personLabel =
