@@ -24,10 +24,11 @@ jobs:
         with:
           node-version: 26.13
           registry-url: https://registry.npmjs.org
-      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun audit
       - run: bun run lint
       - run: bun run test:coverage
       - run: bun run build
-      - run: npx semantic-release
+      - run: bun run release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

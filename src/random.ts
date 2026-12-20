@@ -23,3 +23,20 @@ export function sampleIndex(
   const value = Math.floor(random() * length);
   return value >= 0 && value < length ? value : undefined;
 }
+
+/** Fisher-Yates shuffle in place; throws `errorMessage` when `random` yields an out-of-range index. */
+export function shuffleInPlace<T>(
+  items: T[],
+  random: () => number,
+  errorMessage: string,
+): void {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = sampleIndex(i + 1, random);
+    if (j === undefined) {
+      throw new Error(errorMessage);
+    }
+    const temp = items[i];
+    items[i] = items[j] as T;
+    items[j] = temp as T;
+  }
+}
