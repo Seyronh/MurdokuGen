@@ -136,6 +136,14 @@ export function validateBoard(
     }
   }
 
+  const cellCount = width * height;
+  if (maxZone >= cellCount) {
+    errors.push(
+      `zoneMap contains zone id ${maxZone}, which exceeds the board cell count (${cellCount})`,
+    );
+    return errors;
+  }
+
   for (let zone = 0; zone <= maxZone; zone++) {
     const cells = zoneCells.get(zone);
     if (!cells) {

@@ -107,6 +107,17 @@ describe("validateBoard", () => {
     );
   });
 
+  test("rejects a zone id above the cell count without scanning every id", () => {
+    const errors = validateBoard(
+      [[100_000_000]],
+      [[0]],
+      [[1]],
+    );
+    expect(errors).toContain(
+      "zoneMap contains zone id 100000000, which exceeds the board cell count (1)",
+    );
+  });
+
   test("reports zones smaller than 3 cells", () => {
     const smallZoneMap = [
       [0, 0, 1, 1],

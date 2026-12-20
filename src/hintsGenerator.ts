@@ -1,3 +1,4 @@
+import { MAX_BOARD_CELLS } from "./boardValidator.js";
 import {
   Direction,
   type GenerateHintsOptions,
@@ -9,6 +10,9 @@ import {
   HintType,
   type PersonPosition,
 } from "./hintTypes.js";
+import { shuffleInPlace } from "./random.js";
+
+const KNOWN_HINT_TYPES = new Set<string>(Object.values(HintType));
 
 function assertRectangularMap(
   map: number[][],
@@ -38,6 +42,12 @@ function buildContext(
 
   const height = zoneMap.length;
   const width = zoneMap[0]!.length;
+
+  if (height * width > MAX_BOARD_CELLS) {
+    throw new RangeError(
+      `width * height cannot exceed ${MAX_BOARD_CELLS} cells`,
+    );
+  }
 
   for (const row of zoneMap) {
     if (row.length !== width) {
@@ -104,19 +114,6 @@ function buildContext(
     personsByZone,
     obstaclePositions,
   };
-}
-
-function shuffleInPlace<T>(items: T[], random: () => number): void {
-  for (let i = items.length - 1; i > 0; i--) {
-    const rawIndex = Math.floor(random() * (i + 1));
-    if (!(rawIndex >= 0 && rawIndex <= i)) {
-      continue;
-    }
-
-    const temp = items[i];
-    items[i] = items[rawIndex] as T;
-    items[rawIndex] = temp as T;
-  }
 }
 
 const DIRECTION_OFFSETS: Record<string, readonly [number, number]> = {
@@ -216,6 +213,10 @@ function validateHint(
   personsById: Map<number, PersonPosition>,
   hint: Hint,
 ): boolean {
+  if (!KNOWN_HINT_TYPES.has(hint.type)) {
+    return false;
+  }
+
   if (hint.type === HintType.ZoneCount) {
     const count = context.personsByZone.get(hint.payload.zoneId)?.length ?? 0;
     return count === hint.payload.personCount;
@@ -243,8 +244,12 @@ function validateHint(
 
     const expectedPositions: HintCoordinate[] = [];
     for (const direction of directions) {
-      const offset = DIRECTION_OFFSETS[direction];
-      if (!offset) return false;
+      if (
+        !Object.prototype.hasOwnProperty.call(DIRECTION_OFFSETS, direction)
+      ) {
+        return false;
+      }
+      const offset = DIRECTION_OFFSETS[direction]!;
 
       const row = person.row + offset[0];
       const col = person.col + offset[1];
@@ -422,7 +427,9 @@ function withIds(hints: Hint[]): Hint[] {
 
 /**
  * Generates validated, deduplicated and shuffled hints for a board.
- * Throws `RangeError` for non-rectangular/empty maps and `TypeError` for invalid cell values.
+ * Throws `RangeError` for non-rectangular/empty maps and maps above `MAX_BOARD_CELLS`,
+ * `TypeError` for invalid cell values, and `Error` when `random` yields an
+ * out-of-range index during the final shuffle.
  */
 export function generateHints(
   zoneMap: number[][],
@@ -495,7 +502,11 @@ export function generateHints(
     hints = validatedHints;
   }
 
-  shuffleInPlace(hints, random);
+  shuffleInPlace(
+    hints,
+    random,
+    "could not shuffle hints with the requested random values",
+  );
 
   if (hintCount !== undefined) {
     hints = hints.slice(0, hintCount);
@@ -515,14 +526,28 @@ function defaultDirectionLabel(direction: Direction): string {
   return "northwest";
 }
 
-/** Renders a hint as English text using optional custom labels or a per-type template. */
+/**
+ * Renders a hint as English plain text using optional custom labels or a per-type template.
+ * The output is not HTML-escaped; escape it before inserting into HTML.
+ * @throws TypeError when `hint.type` is not a known `HintType`.
+ */
 export function formatHint(
   hint: Hint,
   context: HintFormatterContext = {},
 ): string {
-  const template = context.templates?.[hint.type];
-  if (template) {
-    return template(hint);
+  if (!KNOWN_HINT_TYPES.has(hint.type)) {
+    throw new TypeError(`Unknown hint type: ${hint.type}`);
+  }
+
+  const templates = context.templates;
+  if (
+    templates &&
+    Object.prototype.hasOwnProperty.call(templates, hint.type)
+  ) {
+    const template = templates[hint.type];
+    if (template) {
+      return template(hint);
+    }
   }
 
   const personLabel =

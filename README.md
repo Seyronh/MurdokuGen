@@ -114,10 +114,11 @@ Checked rules: all three maps are non-empty rectangular arrays of the same shape
 
 - `TypeError` in `generateMurdoku` when `width`, `height`, `zonesCount`, or `obstaclesCount` is not an integer, or when `obstaclesCount` is negative. Message examples: `"width and height must be integers"`, `"zonesCount must be an integer"`, `"obstaclesCount must be a non-negative integer"`.
 - `RangeError` in `generateMurdoku` for non-positive dimensions, boards exceeding 10,000 cells, non-positive `zonesCount`, `zonesCount > width * height`, `zonesCount * 3 > width * height`, or `obstaclesCount` exceeding the allowed obstacle budget.
-- `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
+- `RangeError` from hint functions for empty, non-rectangular, or dimension-mismatched maps, or maps whose `width * height` exceeds 10,000 cells; `TypeError` for non-integer/negative zone ids or values other than `0`/`1` in solution/obstacle maps.
 - `Error("could not generate rooms with the requested constraints")` if the injected `random` source returns invalid values during zone generation.
 - `Error("could not generate solution with the requested constraints")` if the injected `random` source returns invalid values during person placement.
 - `Error("could not place obstacles without breaking zone limits")` if the injected `random` source returns invalid values during obstacle placement.
+- `Error("could not shuffle hints with the requested random values")` if the injected `random` source returns invalid values during the final hint shuffle.
 
 Validation of scalar arguments is centralized in `generateMurdoku`; internal generators (`zoneGenerator`, `solutionGenerator`, `obstaclesGenerator`) are not part of the public API.
 
@@ -205,7 +206,7 @@ Options (each default applies only when the option is `undefined`, so explicit `
 | `plugins` | `HintGeneratorPlugin[]` | `[]` | Extra plugins, run after built-ins in order |
 | `strictMode` | `boolean` | `false` | Invalid hints are dropped by default; `true` throws `Error("Invalid hint generated: <type>")` |
 | `deduplicate` | `boolean` | `true` | Remove duplicate valid hints using a key that ignores `id` |
-| `random` | `() => number` | `Math.random` | Random source for the final hint shuffle |
+| `random` | `() => number` | `Math.random` | Random source for the final hint shuffle; throws on invalid random values (see Errors) |
 
 Pipeline: resolve options, validate `hintCount`, build context from maps, run plugins (built-ins then custom), filter by `allowedTypes`, filter by `difficulty`, validate, deduplicate, shuffle, slice to `hintCount`, and assign ids.
 
@@ -213,8 +214,9 @@ Pipeline: resolve options, validate `hintCount`, build context from maps, run pl
 
 - `ZoneCount`: `personCount` equals the actual number of people in `zoneId`.
 - `SameZone`: both people exist and are distinct, are in `zoneId`, and share that zone.
-- `AdjacentObstacle`: the person exists, `directions` is non-empty with no duplicates and only `Direction` values, every listed direction points inside the board to a cell with `obstacleMap === 1`, and `obstaclePositions` exactly matches the listed adjacent obstacle cells (no duplicates, missing, or extra positions).
+- `AdjacentObstacle`: the person exists, `directions` is non-empty with no duplicates and only own `Direction` values, every listed direction points inside the board to a cell with `obstacleMap === 1`, and `obstaclePositions` exactly matches the listed adjacent obstacle cells (no duplicates, missing, or extra positions).
 - `CardinalRelation`: both people exist, are distinct, and the reference person is in the given cardinal or diagonal direction at the given distance. The distance is the larger of the row and column differences.
+- Unknown hint types are invalid: they are dropped by default and throw in `strictMode`.
 
 ### `formatHint(hint, context?)`
 
@@ -230,7 +232,9 @@ Formatter context:
 - `personLabel?: (personId: number) => string` (default `Person ${id}`)
 - `zoneLabel?: (zoneId: number) => string` (default `Zone ${id}`)
 - `directionLabel?: (direction: Direction) => string` (defaults to lowercase English)
-- `templates?: Partial<Record<HintType, (hint: Hint) => string>>` — a template for a hint type completely overrides the default sentence for that type.
+- `templates?: Partial<Record<HintType, (hint: Hint) => string>>` — a template for a hint type completely overrides the default sentence for that type. Only own template keys are read; inherited prototype properties are ignored.
+
+`formatHint` returns plain text and does not HTML-escape labels, templates, or output. Escape the result before inserting it into HTML. It throws `TypeError` for unknown hint types.
 
 ### Plugin interface and types
 
@@ -280,7 +284,7 @@ bun run test:coverage
 bun run build
 ```
 
-`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. Releases are automated by semantic-release, and the [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog.
+`bun run typecheck:aot` and `bun run test:aot` are also available. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full script list, coverage rules, commit conventions, and release process. Releases are automated by semantic-release, and the [GitHub Releases](https://github.com/Seyronh/MurdokuGen/releases) page is the changelog. Report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

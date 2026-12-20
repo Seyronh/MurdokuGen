@@ -6,3 +6,4 @@ coverage/
 .env*
 .DS_Store
 *.tsbuildinfo
+graphify-out/

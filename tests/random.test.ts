@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createSeededRandom } from "../src/index";
+import { shuffleInPlace } from "../src/random";
 
 describe("createSeededRandom", () => {
   test("produces the same sequence for the same seed", () => {
@@ -38,5 +39,20 @@ describe("createSeededRandom", () => {
     expect(() => createSeededRandom(Number.POSITIVE_INFINITY)).toThrow(
       TypeError,
     );
+  });
+});
+
+describe("shuffleInPlace", () => {
+  test("throws with the given message on an invalid random value", () => {
+    const items = [1, 2, 3];
+    expect(() => shuffleInPlace(items, () => 1, "bad random")).toThrow(
+      "bad random",
+    );
+  });
+
+  test("permutes the array in place", () => {
+    const items = [1, 2, 3, 4];
+    shuffleInPlace(items, () => 0, "bad random");
+    expect(items).toEqual([2, 3, 4, 1]);
   });
 });

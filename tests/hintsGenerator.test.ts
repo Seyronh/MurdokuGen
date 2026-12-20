@@ -47,6 +47,12 @@ describe("generateHints", () => {
     ).toThrow(RangeError);
   });
 
+  test("rejects maps above MAX_BOARD_CELLS", () => {
+    expect(() =>
+      generateHints(zeros(101, 101), zeros(101, 101), zeros(101, 101)),
+    ).toThrow("width * height cannot exceed 10000 cells");
+  });
+
   test("creates semantic hints for built-in generators", () => {
     const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
       random: () => 0,
@@ -136,6 +142,42 @@ describe("generateHints", () => {
         strictMode: true,
       }),
     ).toThrow("Invalid hint generated");
+  });
+
+  test("rejects directions inherited from a polluted prototype", () => {
+    const directionKey = "murdoku_polluted_direction";
+    Object.defineProperty(Object.prototype, directionKey, {
+      value: [0, 1],
+      configurable: true,
+    });
+
+    try {
+      const spoofPlugin: HintGeneratorPlugin = {
+        id: "spoofed",
+        generate: (_context: HintGenerationContext): Hint[] => [
+          {
+            id: "",
+            type: HintType.AdjacentObstacle,
+            difficulty: "easy",
+            payload: {
+              personId: 1,
+              directions: [directionKey] as unknown as Direction[],
+              obstaclePositions: [{ row: 0, col: 1 }],
+            },
+          },
+        ],
+      };
+
+      const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+        includeBuiltIns: false,
+        plugins: [spoofPlugin],
+        strictMode: false,
+      });
+
+      expect(hints).toHaveLength(0);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, directionKey);
+    }
   });
 
   test("formats hints with custom labels for i18n/theming", () => {
@@ -598,6 +640,60 @@ describe("generateHints", () => {
       },
     });
     expect(text).toBe("Custom template");
+  });
+
+  test("ignores templates inherited from a prototype", () => {
+    const hint: Hint = {
+      id: "hint_1",
+      type: HintType.SameZone,
+      difficulty: "medium",
+      payload: { personIds: [1, 2], zoneId: 0 },
+    };
+    const templates = Object.create({
+      [HintType.SameZone]: () => "Inherited template",
+    }) as Partial<Record<HintType, (hint: Hint) => string>>;
+
+    expect(formatHint(hint, { templates })).toBe(
+      "Person 1 and Person 2 are in Zone 0",
+    );
+  });
+
+  test("rejects hints with unknown types", () => {
+    const unknownHint = {
+      id: "",
+      type: "unknown",
+      difficulty: "hard",
+      payload: {
+        personId: 1,
+        referencePersonId: 2,
+        direction: Direction.West,
+        distance: 2,
+      },
+    } as unknown as Hint;
+
+    const plugin: HintGeneratorPlugin = {
+      id: "unknown-type",
+      generate: () => [unknownHint],
+    };
+
+    const relaxed = generateHints(zoneMap, solutionMap, obstacleMap, {
+      includeBuiltIns: false,
+      plugins: [plugin],
+      strictMode: false,
+    });
+    expect(relaxed).toEqual([]);
+
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        includeBuiltIns: false,
+        plugins: [plugin],
+        strictMode: true,
+      }),
+    ).toThrow("Invalid hint generated: unknown");
+
+    expect(() => formatHint(unknownHint)).toThrow(
+      "Unknown hint type: unknown",
+    );
   });
 
   // Options and filtering tests
@@ -1392,15 +1488,16 @@ describe("generateHints", () => {
     expect(generated?.id).toMatch(/^hint_\d+$/);
   });
 
-  test("ignores invalid random values when shuffling", () => {
-    const nanHints = generateHints(zoneMap, solutionMap, obstacleMap, {
-      random: () => Number.NaN,
-    });
-    const highHints = generateHints(zoneMap, solutionMap, obstacleMap, {
-      random: () => 1,
-    });
-
-    expect(nanHints.length).toBeGreaterThan(0);
-    expect(highHints.length).toBeGreaterThan(0);
+  test("throws for invalid random values when shuffling", () => {
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        random: () => Number.NaN,
+      }),
+    ).toThrow("could not shuffle hints with the requested random values");
+    expect(() =>
+      generateHints(zoneMap, solutionMap, obstacleMap, {
+        random: () => 1,
+      }),
+    ).toThrow("could not shuffle hints with the requested random values");
   });
 });
