@@ -53,7 +53,6 @@ describe("shuffleInPlace", () => {
   test("permutes the array in place", () => {
     const items = [1, 2, 3, 4];
     shuffleInPlace(items, () => 0, "bad random");
-    expect(items.slice().sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
-    expect(items).toHaveLength(4);
+    expect(items).toEqual([2, 3, 4, 1]);
   });
 });

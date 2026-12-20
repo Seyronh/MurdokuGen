@@ -144,30 +144,40 @@ describe("generateHints", () => {
     ).toThrow("Invalid hint generated");
   });
 
-  test("rejects directions inherited from Object.prototype", () => {
-    const spoofPlugin: HintGeneratorPlugin = {
-      id: "spoofed",
-      generate: (_context: HintGenerationContext): Hint[] => [
-        {
-          id: "",
-          type: HintType.AdjacentObstacle,
-          difficulty: "easy",
-          payload: {
-            personId: 1,
-            directions: ["toString"] as unknown as Direction[],
-            obstaclePositions: [],
-          },
-        },
-      ],
-    };
-
-    const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
-      includeBuiltIns: false,
-      plugins: [spoofPlugin],
-      strictMode: false,
+  test("rejects directions inherited from a polluted prototype", () => {
+    const directionKey = "murdoku_polluted_direction";
+    Object.defineProperty(Object.prototype, directionKey, {
+      value: [0, 1],
+      configurable: true,
     });
 
-    expect(hints).toHaveLength(0);
+    try {
+      const spoofPlugin: HintGeneratorPlugin = {
+        id: "spoofed",
+        generate: (_context: HintGenerationContext): Hint[] => [
+          {
+            id: "",
+            type: HintType.AdjacentObstacle,
+            difficulty: "easy",
+            payload: {
+              personId: 1,
+              directions: [directionKey] as unknown as Direction[],
+              obstaclePositions: [{ row: 0, col: 1 }],
+            },
+          },
+        ],
+      };
+
+      const hints = generateHints(zoneMap, solutionMap, obstacleMap, {
+        includeBuiltIns: false,
+        plugins: [spoofPlugin],
+        strictMode: false,
+      });
+
+      expect(hints).toHaveLength(0);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, directionKey);
+    }
   });
 
   test("formats hints with custom labels for i18n/theming", () => {

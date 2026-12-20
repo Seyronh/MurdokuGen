@@ -41,16 +41,16 @@ function buildContext(
   const height = zoneMap.length;
   const width = zoneMap[0]!.length;
 
-  for (const row of zoneMap) {
-    if (row.length !== width) {
-      throw new RangeError("zoneMap must be rectangular");
-    }
-  }
-
   if (height * width > MAX_BOARD_CELLS) {
     throw new RangeError(
       `width * height cannot exceed ${MAX_BOARD_CELLS} cells`,
     );
+  }
+
+  for (const row of zoneMap) {
+    if (row.length !== width) {
+      throw new RangeError("zoneMap must be rectangular");
+    }
   }
 
   assertRectangularMap(solutionMap, height, width, "solutionMap");
@@ -238,7 +238,11 @@ function validateHint(
 
     const expectedPositions: HintCoordinate[] = [];
     for (const direction of directions) {
-      if (!Object.hasOwn(DIRECTION_OFFSETS, direction)) return false;
+      if (
+        !Object.prototype.hasOwnProperty.call(DIRECTION_OFFSETS, direction)
+      ) {
+        return false;
+      }
       const offset = DIRECTION_OFFSETS[direction]!;
 
       const row = person.row + offset[0];
